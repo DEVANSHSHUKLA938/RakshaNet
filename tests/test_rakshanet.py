@@ -1,0 +1,55 @@
+import json
+import os
+import tempfile
+import unittest
+
+import citizen_shield
+import cyber_shield
+import enterprise_shield
+import warfare_shield
+
+
+class TestRakshaNet(unittest.TestCase):
+    def test_01_cyber_phishing_url(self):
+        res = cyber_shield.scan_url_3layer("https://sbi-kyc-update.xyz")
+        self.assertIsInstance(res, str)
+        self.assertIn("CYBER THREAT", res)
+        self.assertIn("1930", res)
+
+    def test_02_nciipc_sector_tagging(self):
+        sector = cyber_shield.tag_nciipc_sector("UPI banking and power grid alert")
+        self.assertTrue(bool(sector))
+
+    def test_03_warfare_economic_fud(self):
+        res = warfare_shield.check_economic_fud("RBI shut down UPI payments nationwide")
+        self.assertIsInstance(res, dict)
+
+    def test_04_citizen_panic_card(self):
+        tmp_png = os.path.join(tempfile.gettempdir(), "rn_unit_panic.png")
+        try:
+            citizen_shield.make_family_panic_card(tmp_png)
+            self.assertTrue(os.path.exists(tmp_png))
+            self.assertGreater(os.path.getsize(tmp_png), 5000)
+        finally:
+            if os.path.exists(tmp_png):
+                os.remove(tmp_png)
+
+    def test_05_enterprise_hmac_and_report(self):
+        body, sig = enterprise_shield.sign_webhook_payload(
+            {"event": "block", "domain": "sbi-kyc.xyz"}, "test-secret"
+        )
+        self.assertTrue(
+            enterprise_shield.verify_webhook_signature(body, sig, "test-secret")
+        )
+        rep = enterprise_shield.generate_monthly_telemetry_report()
+        self.assertIn("Devansh Shukla", rep["report_text"])
+
+    def test_06_pwa_manifest_valid(self):
+        with open("docs/manifest.json", "r", encoding="utf-8") as f:
+            manifest = json.load(f)
+        self.assertIn("name", manifest)
+        self.assertIn("RakshaNet", manifest["name"])
+
+
+if __name__ == "__main__":
+    unittest.main()
