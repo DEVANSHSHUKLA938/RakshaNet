@@ -1,3 +1,4 @@
+import ast
 import json
 import os
 import tempfile
@@ -49,6 +50,23 @@ class TestRakshaNet(unittest.TestCase):
             manifest = json.load(f)
         self.assertIn("name", manifest)
         self.assertIn("RakshaNet", manifest["name"])
+
+    def test_07_website_hub_and_whatsapp_share(self):
+        with open("docs/index.html", "r", encoding="utf-8") as f:
+            html = f.read()
+        self.assertIn('id="rn-defense-hub"', html)
+        self.assertIn("dns-shield.html", html)
+        self.assertIn("https://wa.me/?text=", html)
+        self.assertIn("Telegram Backup", html)
+        self.assertIn("1930", html)
+
+    def test_08_whatsapp_webhook_ast(self):
+        with open("main.py", "r", encoding="utf-8") as f:
+            src = f.read()
+        ast.parse(src)
+        self.assertIn("/whatsapp/webhook", src)
+        self.assertIn("def do_POST(self):", src)
+        self.assertIn("def process_whatsapp_message(", src)
 
 
 if __name__ == "__main__":
