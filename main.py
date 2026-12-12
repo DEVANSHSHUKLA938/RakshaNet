@@ -1634,7 +1634,70 @@ async def counter_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(kit["kit_text"][:3900], disable_web_page_preview=True)
 
 app.add_handler(CommandHandler("warfare", warfare_cmd))
+
+async def hygiene_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    dom = " ".join(context.args).strip() if context.args else ""
+    if not dom:
+        await update.message.reply_text("Usage: /hygiene <your-website.com>\nChecks SSL, SPF, DMARC & DPDP Act 2023 Privacy hygiene (0-100 Score).")
+        return
+    msg = await update.message.reply_text(f"[SMB Hygiene Audit] Checking SSL, SPF, DMARC & DPDP for {dom}...")
+    from citizen_shield import audit_smb_website
+    res = await asyncio.to_thread(audit_smb_website, dom)
+    if "error" in res:
+        await msg.edit_text(f"Error: {res['error']}")
+        return
+    c_txt = "\n".join(f"• {c}" for c in res["checks"])
+    f_txt = ("\n\nRecommended Fixes:\n" + "\n".join(f"- {x}" for x in res["fixes"])) if res["fixes"] else "\n\nAll core hygiene checks passed!"
+    await msg.edit_text(f"[SMB HYGIENE REPORT] {res['domain']}\nScore: {res['score']}/100 (Grade {res['grade']})\n\n{c_txt}{f_txt}"[:3900])
+
+async def panic_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    import os, tempfile, uuid
+    await update.message.reply_text(
+        "[DIGITAL ARREST PANIC SHIELD]\n"
+        "1. CALL KAAT DO: Indian Police, CBI, ED, RBI ya Court KABHI bhi WhatsApp/Video Call par 'Digital Arrest' nahi karti.\n"
+        "2. PAISE MAT BHEJO: Koi bhi officer account verify karne ke naam par UPI/RTGS nahi maangta.\n"
+        "3. TURANT 1930 DIAL KARO ya cybercrime.gov.in par report karo!"
+    )
+    from citizen_shield import generate_hindi_voice_note, make_family_panic_card
+    tmp_card = os.path.join(tempfile.gettempdir(), f"rn_panic_{uuid.uuid4().hex}.png")
+    tmp_mp3 = os.path.join(tempfile.gettempdir(), f"rn_panic_{uuid.uuid4().hex}.mp3")
+    try:
+        await asyncio.to_thread(make_family_panic_card, tmp_card)
+        with open(tmp_card, "rb") as ph:
+            await update.message.reply_photo(photo=ph, caption="Save & share this Family Emergency Card with parents. Helpline: 1930")
+        hi_script = "Khabardar! Ghabraiye mat. Bharat ki Police, CBI, ya RBI kabhi bhi WhatsApp ya video call par Digital Arrest nahi karti. Ye 100 percent cyber fraud hai. Turant call kaat dijiye, koi paise transfer na karein, aur 1930 par call karein."
+        if await generate_hindi_voice_note(hi_script, tmp_mp3):
+            with open(tmp_mp3, "rb") as au:
+                await update.message.reply_voice(voice=au, caption="Hindi Safety Voice-Note (Parents/Elders ke saath share karein)")
+    finally:
+        for fp in (tmp_card, tmp_mp3):
+            if os.path.exists(fp):
+                try: os.remove(fp)
+                except Exception: pass
+
+async def voice_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    import os, tempfile, uuid
+    txt = " ".join(context.args).strip() if context.args else ""
+    if not txt:
+        await update.message.reply_text("Usage: /voice <alert text in Hindi or English>\nGenerates a clean Hindi neural voice-note.")
+        return
+    from citizen_shield import generate_hindi_voice_note
+    tmp_mp3 = os.path.join(tempfile.gettempdir(), f"rn_voice_{uuid.uuid4().hex}.mp3")
+    try:
+        if await generate_hindi_voice_note(txt, tmp_mp3):
+            with open(tmp_mp3, "rb") as au:
+                await update.message.reply_voice(voice=au)
+        else:
+            await update.message.reply_text("Could not generate voice note right now.")
+    finally:
+        if os.path.exists(tmp_mp3):
+            try: os.remove(tmp_mp3)
+            except Exception: pass
+
 app.add_handler(CommandHandler("counter", counter_cmd))
+app.add_handler(CommandHandler("hygiene", hygiene_cmd))
+app.add_handler(CommandHandler("panic", panic_cmd))
+app.add_handler(CommandHandler("voice", voice_cmd))
 app.add_handler(CallbackQueryHandler(button_tap))
 import threading as _wt
 _wt.Thread(target=_watchlist_loop, daemon=True).start()
@@ -1662,6 +1725,20 @@ if os.environ.get("PORT"):
                 cl = (qs.get("claim", ["Unverified viral claim"])[0] or "")[:240]
                 body = _jc2.dumps(build_counter_kit(cl)).encode("utf-8")
                 self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path.startswith("/api/hygiene"):
+                import json as _jh, urllib.parse as _uph
+                from citizen_shield import audit_smb_website
+                qs = _uph.parse_qs(_uph.urlparse(self.path).query)
+                dom = (qs.get("domain", [""])[0] or qs.get("url", [""])[0] or "").strip()
+                res = audit_smb_website(dom) if dom else {"error": "Missing ?domain= parameter"}
+                body = _jh.dumps(res).encode("utf-8")
+                self.send_response(200 if "score" in res else 400)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Content-Length", str(len(body)))
