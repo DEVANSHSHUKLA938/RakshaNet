@@ -1628,7 +1628,7 @@ def _rn_post_x(text):
         if tid: print(f"[PHASE 4] X Post LIVE: https://x.com/i/status/{tid}", flush=True)
         return f"https://x.com/i/status/{tid}" if tid else ""
     except Exception as _e:
-        if "402" not in str(_e): print("[PHASE 4 X ERR]", _e, flush=True)
+        if not any(code in str(_e) for code in ("402", "403")): print("[PHASE 4 X ERR]", _e, flush=True)
         return ""
 
 def _rn_post_instagram(caption, media_url="", is_reel=False):
