@@ -191,6 +191,43 @@ body{background:#ffffff !important;}
   </div>
   <div id="rn-nar-list" style="font-size:12.5px;color:#475569;">Syncing verified India counter-narratives from permanent ledger...</div>
 </div>
+
+<section id="rn-defense-hub" style="margin:22px 0;padding:18px 20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+    <div>
+      <h3 style="margin:0;font-size:16px;color:#0f172a;">RakshaNet Defense Desk &amp; Auto-Protect (Website #1 Hub)</h3>
+      <p style="margin:4px 0 0 0;font-size:12.5px;color:#475569;">Set automatic protection once (zero daily effort) or run any cyber-defense tool directly here. Telegram (@RakshaNet_India) acts as 2nd backup.</p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <a href="dns-shield.html" style="padding:7px 12px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-size:12px;font-weight:600;">1-Min Private DNS Auto-Block</a>
+      <button type="button" onclick="rnInstallPWA()" style="padding:7px 12px;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Install Android App</button>
+      <a href="https://wa.me/?text=Stay%20safe%20from%20fake%20KYC%20APKs%20%26%20Digital%20Arrest%20scams%20using%20RakshaNet%20India%20(100%25%20FREE)%3A%20https%3A%2F%2Fdevanshshukla938.github.io%2FRakshaNet%2F%20%7C%20Cyber%20Helpline%3A%201930" target="_blank" rel="noopener" style="padding:7px 12px;background:#16a34a;color:#ffffff;text-decoration:none;border-radius:8px;font-size:12px;font-weight:600;">Share on WhatsApp</a>
+      <a href="https://t.me/RakshaNet_India" target="_blank" rel="noopener" style="padding:7px 12px;background:#ffffff;color:#334155;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;">Telegram Backup</a>
+    </div>
+  </div>
+
+  <div id="rn-tool-tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+    <button type="button" class="rn-tab-btn" data-tool="url" onclick="rnSelectTool('url')" style="padding:6px 12px;border-radius:999px;border:1px solid #0f172a;background:#0f172a;color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;">Phishing URL Check</button>
+    <button type="button" class="rn-tab-btn" data-tool="takedown" onclick="rnSelectTool('takedown')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">1930 Takedown Packet</button>
+    <button type="button" class="rn-tab-btn" data-tool="hygiene" onclick="rnSelectTool('hygiene')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">SMB Website Hygiene</button>
+    <button type="button" class="rn-tab-btn" data-tool="brand" onclick="rnSelectTool('brand')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">B2B Brand Shield</button>
+    <button type="button" class="rn-tab-btn" data-tool="certin" onclick="rnSelectTool('certin')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">Live CERT-In Radar</button>
+    <button type="button" class="rn-tab-btn" data-tool="panic" onclick="rnSelectTool('panic')" style="padding:6px 12px;border-radius:999px;border:1px solid #dc2626;background:#fef2f2;color:#b91c1c;font-size:12px;font-weight:600;cursor:pointer;">Digital Arrest Panic Shield</button>
+  </div>
+
+  <div id="rn-tool-input-row" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+    <input id="rn-tool-input" type="text" placeholder="Enter suspicious URL (e.g. https://sbi-kyc-update.xyz)" style="flex:1;min-width:220px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#ffffff;color:#0f172a;" />
+    <button type="button" onclick="rnRunTool()" style="padding:9px 16px;background:#b91c1c;color:#ffffff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Run Check</button>
+  </div>
+
+  <div id="rn-tool-output" style="display:none;padding:12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;color:#0f172a;white-space:pre-wrap;line-height:1.5;"></div>
+  <div id="rn-tool-actions" style="display:none;margin-top:8px;gap:8px;flex-wrap:wrap;">
+    <button type="button" onclick="rnCopyToolOut()" style="padding:6px 12px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">Copy Result</button>
+    <a id="rn-wa-share-btn" href="#" target="_blank" rel="noopener" style="padding:6px 12px;background:#16a34a;color:#ffffff;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;">Share Alert on WhatsApp</a>
+    <a href="tel:1930" style="padding:6px 12px;background:#b91c1c;color:#ffffff;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;">Call 1930 Helpline</a>
+  </div>
+</section>
+
 <div id="rn-pipeline-sec" style="margin:12px 0 14px;padding:13px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:3px;">
   <h3 style="margin:0 0 8px 0;font-size:14.5px;color:#111111;">System Pipeline &amp; Verification Transparency</h3>
   <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;font-weight:600;color:#0f172a;margin-bottom:8px;">
@@ -720,4 +757,108 @@ let cur='all';
 function setType(t,el){cur=t;document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));el.classList.add('active');filterItems();}
 function filterItems(){const q=document.getElementById('q').value.toLowerCase();document.querySelectorAll('.story').forEach(c=>{const okT=(cur==='all'||c.dataset.type===cur);const okQ=c.innerText.toLowerCase().includes(q);c.style.display=(okT&&okQ)?'block':'none';});}
 </script><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}</script>
+
+<script>
+let _rnActiveTool = "url";
+let _rnDeferredPrompt = null;
+window.addEventListener("beforeinstallprompt", function(e) {
+  e.preventDefault();
+  _rnDeferredPrompt = e;
+});
+function rnInstallPWA() {
+  if (_rnDeferredPrompt) {
+    _rnDeferredPrompt.prompt();
+    _rnDeferredPrompt = null;
+  } else {
+    alert("On Android Chrome: tap the 3-dot menu -> Add to Home screen to install RakshaNet India App (0 MB bloat).");
+  }
+}
+function rnSelectTool(tool) {
+  _rnActiveTool = tool;
+  const inp = document.getElementById("rn-tool-input");
+  const row = document.getElementById("rn-tool-input-row");
+  const out = document.getElementById("rn-tool-output");
+  const act = document.getElementById("rn-tool-actions");
+  document.querySelectorAll(".rn-tab-btn").forEach(function(btn) {
+    const t = btn.getAttribute("data-tool");
+    if (t === tool) {
+      btn.style.background = tool === "panic" ? "#b91c1c" : "#0f172a";
+      btn.style.color = "#ffffff";
+    } else {
+      btn.style.background = t === "panic" ? "#fef2f2" : "#ffffff";
+      btn.style.color = t === "panic" ? "#b91c1c" : "#1e293b";
+    }
+  });
+  out.style.display = "none";
+  act.style.display = "none";
+  row.style.display = "flex";
+  if (tool === "url") {
+    inp.placeholder = "Enter suspicious URL (e.g. https://sbi-kyc-update.xyz)";
+  } else if (tool === "takedown") {
+    inp.placeholder = "Enter scam URL or domain for 1930 / I4C / CERT-In packet";
+  } else if (tool === "hygiene") {
+    inp.placeholder = "Enter website domain (e.g. sbi.co.in or yourshop.in)";
+  } else if (tool === "brand") {
+    inp.placeholder = "Enter brand or coaching name (e.g. RakshaNet or Allen)";
+  } else if (tool === "certin") {
+    row.style.display = "none";
+    rnRunTool();
+  } else if (tool === "panic") {
+    row.style.display = "none";
+    const msg = "DIGITAL ARREST PANIC SHIELD (RAKSHANET INDIA)\n\n1. Indian Police, CBI, ED, RBI NEVER arrest or interrogate on WhatsApp/Skype video calls.\n2. NEVER transfer money to any 'verification' or 'RBI safe' account.\n3. Disconnect the call immediately and dial 1930 or report at cybercrime.gov.in.\n4. Forward this alert to family & elders right now.";
+    rnShowToolOutput(msg);
+  }
+}
+function rnShowToolOutput(text) {
+  const out = document.getElementById("rn-tool-output");
+  const act = document.getElementById("rn-tool-actions");
+  const wa = document.getElementById("rn-wa-share-btn");
+  out.textContent = text;
+  out.style.display = "block";
+  act.style.display = "flex";
+  wa.href = "https://wa.me/?text=" + encodeURIComponent(text.slice(0, 900) + "\n\nVerified via RakshaNet India (Devansh Shukla) | Helpline: 1930");
+}
+function rnCopyToolOut() {
+  const txt = document.getElementById("rn-tool-output").textContent || "";
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt);
+    alert("Copied to clipboard!");
+  }
+}
+async function rnRunTool() {
+  const inp = (document.getElementById("rn-tool-input").value || "").trim();
+  if (_rnActiveTool !== "certin" && _rnActiveTool !== "panic" && !inp) {
+    alert("Please enter a URL, domain, or brand name first.");
+    return;
+  }
+  rnShowToolOutput("Checking live via RakshaNet Edge & Origin...");
+  try {
+    let endpoint = "";
+    if (_rnActiveTool === "url") {
+      endpoint = RN_API + "/v1/check?url=" + encodeURIComponent(inp);
+    } else if (_rnActiveTool === "takedown") {
+      endpoint = RN_API + "/api/takedown?target=" + encodeURIComponent(inp);
+    } else if (_rnActiveTool === "hygiene") {
+      endpoint = RN_API + "/api/hygiene?domain=" + encodeURIComponent(inp);
+    } else if (_rnActiveTool === "brand") {
+      endpoint = RN_API + "/api/brand-shield?brand=" + encodeURIComponent(inp);
+    } else if (_rnActiveTool === "certin") {
+      endpoint = RN_API + "/api/certin";
+    }
+    const r = await fetch(endpoint);
+    const data = await r.json();
+    if (_rnActiveTool === "takedown" && data.packet) {
+      rnShowToolOutput(data.packet);
+    } else if (_rnActiveTool === "certin" && Array.isArray(data.advisories)) {
+      const lines = data.advisories.slice(0, 6).map((a, i) => `${i+1}. [${a.severity || "HIGH"}] ${a.title} (${a.nciipc_sector || "General"})\n   ${a.link || ""}`);
+      rnShowToolOutput("LIVE CERT-IN ADVISORIES & NCIIPC SECTORS:\n\n" + lines.join("\n\n"));
+    } else {
+      rnShowToolOutput(JSON.stringify(data, null, 2));
+    }
+  } catch (err) {
+    rnShowToolOutput("Error contacting RakshaNet server: " + err.message);
+  }
+}
+</script>
+
 </body></html>
