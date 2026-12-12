@@ -263,6 +263,12 @@ def _scan_cyber_url(txt):
     urls = _ru.findall(r"https?://[^\s<>\"']+", str(txt or ""))
     if not urls:
         return None
+    try:
+        from cyber_shield import scan_url_3layer as _rn_scan3
+        _res3 = _rn_scan3(u)
+        if _res3: return _res3
+    except Exception:
+        pass
     bad_ext = (".apk", ".exe", ".bat", ".scr", ".vbs")
     lookalikes = ("pmkisan", "pm-kisan", "uidai", "aadhaar", "epfo", "incometax", "sbi", "hdfc", "icici", "rbi", "echallan", "parivahan", "india-post", "indiapost", "gov-in")
     official = (".gov.in", ".nic.in", ".rbi.org.in", ".sbi.co.in", ".onlinesbi.sbi", ".uidai.gov.in", ".parivahan.gov.in", ".epfindia.gov.in")
@@ -1457,7 +1463,45 @@ app.add_handler(CommandHandler("feedback", feedback_cmd))
 app.add_handler(CommandHandler("roundup", roundup_cmd))
 app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_msg))
 app.add_handler(MessageHandler(filters.VIDEO | filters.VOICE | filters.AUDIO | filters.VIDEO_NOTE, handle_media))
+
+async def handle_document(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    import os, tempfile, uuid
+    doc = update.message.document if update.message else None
+    if not doc:
+        return
+    fname = (doc.file_name or "file").strip()
+    if not fname.lower().endswith((".apk", ".xapk")):
+        return
+    if doc.file_size and doc.file_size > 20 * 1024 * 1024:
+        await update.message.reply_text("APK size > 20 MB. Do NOT install unknown APKs forwarded on WhatsApp/Telegram. Report fraud at cybercrime.gov.in or call 1930.")
+        return
+    status = await update.message.reply_text(f"Scanning {fname} safely (Zero-Execution Forensics)...")
+    tmp_path = os.path.join(tempfile.gettempdir(), f"rn_apk_{uuid.uuid4().hex}.apk")
+    try:
+        tg_file = await context.bot.get_file(doc.file_id)
+        await tg_file.download_to_drive(tmp_path)
+        from cyber_shield import scan_apk_file
+        risk, verdict, flags, digest, c2_urls = await asyncio.to_thread(scan_apk_file, tmp_path, fname)
+        flag_txt = "\n".join(f"• {x}" for x in flags[:5]) if flags else "• No high-risk SMS/Accessibility flags found"
+        c2_txt = ("\nC2/URLs: " + ", ".join(c2_urls[:3])) if c2_urls else ""
+        msg = (
+            f"[{verdict}] Risk Score: {risk}/100\n"
+            f"File: {fname}\nSHA-256: {digest[:16]}...\n\n"
+            f"Findings:\n{flag_txt}{c2_txt}\n\n"
+            f"Never install APK files from WhatsApp/SMS links. Report cyber fraud at cybercrime.gov.in or call 1930."
+        )
+        await status.edit_text(msg[:3900])
+    except Exception as _e:
+        await status.edit_text(f"APK scan error: {_e}")
+    finally:
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
+
 app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
+app.add_handler(MessageHandler(filters.Document.ALL, handle_document))
 app.add_handler(CallbackQueryHandler(button_tap))
 import threading as _wt
 _wt.Thread(target=_watchlist_loop, daemon=True).start()

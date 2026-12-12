@@ -1,0 +1,353 @@
+import difflib
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import time
+import urllib.parse
+import urllib.request
+import zipfile
+from datetime import datetime, timezone
+
+try:
+    from rapidfuzz import fuzz as _rf_fuzz
+except Exception:
+    _rf_fuzz = None
+
+DB_FILE = os.getenv("DB_FILE", "rakshanet.db")
+CACHE_TTL = 21600  # 6 hours
+
+_FEED_CACHE = {"ts": 0.0, "urls": set(), "domains": set()}
+
+OFFICIAL_DOMAINS = {
+    "gov.in", "nic.in", "sbi.co.in", "onlinesbi.sbi", "hdfcbank.com",
+    "icicibank.com", "axisbank.com", "kotak.com", "pnbindia.in",
+    "bankofbaroda.in", "npci.org.in", "uidai.gov.in", "epfindia.gov.in",
+    "incometax.gov.in", "parivahan.gov.in", "indiapost.gov.in",
+    "irctc.co.in", "paytm.com", "phonepe.com", "razorpay.com",
+    "cybercrime.gov.in", "cert-in.org.in",
+}
+
+INDIAN_BRANDS = [
+    "sbi", "onlinesbi", "hdfcbank", "icicibank", "axisbank", "kotak",
+    "pnbindia", "bankofbaroda", "uidai", "aadhaar", "epfindia",
+    "incometax", "parivahan", "echallan", "indiapost", "npci",
+    "bhimupi", "paytm", "phonepe", "razorpay", "irctc", "pmkisan",
+    "cybercrime",
+]
+
+SUSPICIOUS_TLDS = (".xyz", ".top", ".click", ".vip", ".club", ".online", ".site", ".icu", ".buzz", ".monster", ".shop")
+SHORTENERS = ("bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "rb.gy", "shorturl.at", "goo.gl")
+
+
+def _ensure_cache_table():
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS url_cache "
+            "(target TEXT PRIMARY KEY, verdict TEXT, risk INT, details TEXT, ts INT)"
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+
+def _get_cached(target: str):
+    _ensure_cache_table()
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        row = conn.execute(
+            "SELECT verdict, risk, details, ts FROM url_cache WHERE target=?",
+            (target,),
+        ).fetchone()
+        conn.close()
+        if row and (int(time.time()) - int(row[3])) < CACHE_TTL:
+            return row[0], int(row[1]), row[2]
+    except Exception:
+        pass
+    return None
+
+
+def _set_cached(target: str, verdict: str, risk: int, details: str):
+    _ensure_cache_table()
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        conn.execute(
+            "INSERT OR REPLACE INTO url_cache (target, verdict, risk, details, ts) VALUES (?, ?, ?, ?, ?)",
+            (target, verdict, int(risk), details[:800], int(time.time())),
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+
+def _refresh_threat_feeds():
+    now = time.time()
+    if now - _FEED_CACHE["ts"] < CACHE_TTL and (_FEED_CACHE["urls"] or _FEED_CACHE["domains"]):
+        return
+    urls, domains = set(), set()
+    feed_specs = [
+        ("https://openphish.com/feed.txt", "url", 10000),
+        ("https://urlhaus.abuse.ch/downloads/text_online/", "url", 10000),
+        ("https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/phishing-domains-ACTIVE.txt", "domain", 25000),
+    ]
+    for f_url, kind, cap in feed_specs:
+        try:
+            req = urllib.request.Request(f_url, headers={"User-Agent": "RakshaNet-Shield/1.0"})
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                cnt = 0
+                for raw in resp:
+                    ln = raw.decode("utf-8", "ignore").strip().lower()
+                    if not ln or ln.startswith("#"):
+                        continue
+                    if kind == "url":
+                        urls.add(ln)
+                        try:
+                            d = urllib.parse.urlparse(ln).netloc.split(":")[0]
+                            if d:
+                                domains.add(d)
+                        except Exception:
+                            pass
+                    else:
+                        domains.add(ln)
+                    cnt += 1
+                    if cnt >= cap:
+                        break
+        except Exception:
+            pass
+    _FEED_CACHE["ts"] = now
+    if urls:
+        _FEED_CACHE["urls"] = urls
+    if domains:
+        _FEED_CACHE["domains"] = domains
+
+
+def _unwrap_url(u: str) -> str:
+    try:
+        dom = urllib.parse.urlparse(u).netloc.lower().split(":")[0]
+        if any(dom == s or dom.endswith("." + s) for s in SHORTENERS):
+            req = urllib.request.Request(u, method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=4) as r:
+                return r.geturl() or u
+    except Exception:
+        pass
+    return u
+
+
+def _is_official_domain(dom: str) -> bool:
+    dom = dom.lower().strip(".")
+    return any(dom == o or dom.endswith("." + o) for o in OFFICIAL_DOMAINS)
+
+
+def _check_typosquatting(dom: str):
+    if _is_official_domain(dom):
+        return 0, ""
+    parts = [p for p in dom.lower().split(".") if p and p not in ("www", "com", "in", "co", "org", "net", "info")]
+    best_brand, best_score = "", 0
+    for token in parts:
+        for b in INDIAN_BRANDS:
+            if b in token and token != b:
+                return 65, f"Lookalike domain '{dom}' impersonates '{b}'"
+            score = int(_rf_fuzz.ratio(token, b)) if _rf_fuzz else int(difflib.SequenceMatcher(None, token, b).ratio() * 100)
+            if score > best_score:
+                best_score, best_brand = score, b
+    if best_score >= 82:
+        return 60, f"Typosquatting ({best_score}% match to '{best_brand}')"
+    return 0, ""
+
+
+def _rdap_domain_age_days(dom: str):
+    parts = dom.lower().strip(".").split(".")
+    reg_dom = ".".join(parts[-3:]) if len(parts) >= 3 and parts[-2] in ("co", "gov", "nic", "org", "ac") else ".".join(parts[-2:])
+    try:
+        req = urllib.request.Request(f"https://rdap.org/domain/{reg_dom}", headers={"User-Agent": "RakshaNet/1.0"})
+        with urllib.request.urlopen(req, timeout=4) as r:
+            data = json.loads(r.read().decode("utf-8", "ignore"))
+        for ev in data.get("events", []):
+            if ev.get("eventAction") == "registration" and ev.get("eventDate"):
+                dt_str = ev["eventDate"].replace("Z", "+00:00")
+                dt = datetime.fromisoformat(dt_str)
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                return max(0, (datetime.now(timezone.utc) - dt).days)
+    except Exception:
+        pass
+    return None
+
+
+def _ai_fallback_url_verdict(url: str, dom: str, clues: list) -> str:
+    prompt = (
+        f"Classify if this URL/domain is likely PHISHING or SAFE for an Indian citizen.\n"
+        f"URL: {url[:220]}\nDomain: {dom}\nClues: {'; '.join(clues) or 'None'}\n"
+        f"Reply in 1 short line starting with PHISHING or SAFE followed by a 10-word reason."
+    )
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if groq_key:
+        try:
+            body = json.dumps({"model": "llama-3.1-8b-instant", "messages": [{"role": "user", "content": prompt}], "max_tokens": 60}).encode()
+            req = urllib.request.Request(
+                "https://api.groq.com/openai/v1/chat/completions",
+                data=body,
+                headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            res = json.loads(urllib.request.urlopen(req, timeout=6).read().decode())
+            return res["choices"][0]["message"]["content"].strip()
+        except Exception:
+            pass
+    gem_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if gem_key:
+        try:
+            body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
+            req = urllib.request.Request(
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={urllib.parse.quote(gem_key)}",
+                data=body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            res = json.loads(urllib.request.urlopen(req, timeout=6).read().decode())
+            return res["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except Exception:
+            pass
+    cf_acc, cf_tok = os.getenv("CF_ACCOUNT_ID", "").strip(), os.getenv("CF_API_TOKEN", "").strip()
+    if cf_acc and cf_tok:
+        try:
+            body = json.dumps({"messages": [{"role": "user", "content": prompt}]}).encode()
+            req = urllib.request.Request(
+                f"https://api.cloudflare.com/client/v4/accounts/{cf_acc}/ai/run/@cf/meta/llama-3.1-8b-instruct",
+                data=body,
+                headers={"Authorization": f"Bearer {cf_tok}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            res = json.loads(urllib.request.urlopen(req, timeout=6).read().decode())
+            return (res.get("result") or {}).get("response", "").strip()
+        except Exception:
+            pass
+    return ""
+
+
+def scan_url_3layer(u: str, use_feeds: bool = True, use_rdap: bool = True) -> str:
+    if not u or not u.startswith(("http://", "https://")):
+        return ""
+    cached = _get_cached(u.lower())
+    if cached:
+        verdict, risk, details = cached
+        if risk >= 55:
+            return f"[CYBER THREAT] {details} Report fraud at cybercrime.gov.in or call 1930."
+        return ""
+
+    final_u = _unwrap_url(u)
+    parsed = urllib.parse.urlparse(final_u)
+    dom = parsed.netloc.lower().split(":")[0]
+    risk = 0
+    reasons = []
+
+    if final_u.lower().split("?")[0].endswith((".apk", ".exe", ".bat", ".scr", ".vbs")):
+        msg = "Suspicious executable/APK download link detected. Do NOT install unknown APKs; report cyber fraud at cybercrime.gov.in or call 1930."
+        _set_cached(u.lower(), "CYBER THREAT", 95, msg)
+        return f"[CYBER THREAT] {msg}"
+
+    if use_feeds:
+        _refresh_threat_feeds()
+        if final_u.lower() in _FEED_CACHE["urls"] or dom in _FEED_CACHE["domains"]:
+            risk += 90
+            reasons.append(f"Matched live global phishing/malware blocklist ({dom})")
+
+    typo_risk, typo_msg = _check_typosquatting(dom)
+    if typo_risk:
+        risk += typo_risk
+        reasons.append(typo_msg)
+
+    if dom.endswith(SUSPICIOUS_TLDS) and not _is_official_domain(dom):
+        risk += 25
+        reasons.append(f"High-risk TLD ({dom})")
+
+    if use_rdap and risk < 80 and not _is_official_domain(dom):
+        age = _rdap_domain_age_days(dom)
+        if age is not None and age < 30:
+            risk += 35
+            reasons.append(f"Newly registered domain ({age} days old)")
+
+    if 25 <= risk < 65:
+        ai_txt = _ai_fallback_url_verdict(final_u, dom, reasons)
+        if ai_txt.upper().startswith("PHISHING"):
+            risk += 35
+            reasons.append(ai_txt[:120])
+
+    if risk >= 55:
+        summary = "; ".join(reasons[:3]) or f"High-risk phishing domain ({dom})"
+        _set_cached(u.lower(), "CYBER THREAT", risk, summary)
+        return f"[CYBER THREAT] {summary}. Verify only on official .gov.in/.nic.in portals and report at cybercrime.gov.in (1930)."
+
+    _set_cached(u.lower(), "SAFE", risk, "No blocklist or lookalike match")
+    return ""
+
+
+def scan_apk_file(file_path: str, original_name: str = ""):
+    sha256 = hashlib.sha256()
+    with open(file_path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            sha256.update(chunk)
+    digest = sha256.hexdigest()
+
+    cached = _get_cached(f"apk:{digest}")
+    if cached:
+        verdict, risk, details = cached
+        return risk, verdict, details.split(" | "), digest, []
+
+    risk = 15
+    flags = []
+    c2_urls = []
+    danger_perms = {
+        "RECEIVE_SMS": (30, "Intercepts incoming OTPs/SMS"),
+        "READ_SMS": (25, "Reads stored SMS messages"),
+        "SEND_SMS": (20, "Can silently send SMS"),
+        "BIND_ACCESSIBILITY_SERVICE": (35, "Full screen-read & remote tap control (Accessibility Trojan)"),
+        "SYSTEM_ALERT_WINDOW": (15, "Can draw fake banking/UPI overlay screens"),
+        "REQUEST_INSTALL_PACKAGES": (15, "Can silently install secondary malware APKs"),
+        "READ_CALL_LOG": (15, "Harvests call history"),
+    }
+
+    try:
+        with zipfile.ZipFile(file_path, "r") as zf:
+            names = set(zf.namelist())
+            if "AndroidManifest.xml" not in names:
+                return 80, "MALICIOUS / CORRUPT APK", ["Missing AndroidManifest.xml"], digest, []
+            blob_parts = []
+            for entry in sorted(names):
+                if entry == "AndroidManifest.xml" or (entry.startswith("classes") and entry.endswith(".dex")):
+                    with zf.open(entry) as ef:
+                        raw = ef.read(8 * 1024 * 1024)
+                        blob_parts.append(raw.decode("utf-8", "ignore"))
+                        blob_parts.append(raw.decode("utf-16le", "ignore"))
+            corpus = "\n".join(blob_parts)
+    except zipfile.BadZipFile:
+        return 85, "FAKE / CORRUPT APK", ["File is not a valid Android APK archive"], digest, []
+
+    for perm, (pts, desc) in danger_perms.items():
+        if perm in corpus:
+            risk += pts
+            flags.append(f"{perm}: {desc}")
+
+    found_urls = re.findall(r"https?://[A-Za-z0-9.\-_:/?=&%]+", corpus)
+    for u in found_urls:
+        ul = u.lower()
+        if any(skip in ul for skip in ("schemas.android.com", "w3.org", "apache.org", "googleapis.com", "android.com")):
+            continue
+        if "api.telegram.org/bot" in ul:
+            risk += 40
+            flags.append("Hardcoded Telegram Bot C2 exfiltration channel")
+        if u not in c2_urls and len(c2_urls) < 5:
+            c2_urls.append(u[:120])
+
+    if original_name and any(k in original_name.lower() for k in ("kyc", "challan", "rto", "kisan", "sbi", "hdfc", "aadhaar", "electricity", "update")):
+        risk += 20
+        flags.append(f"Govt/Bank lure filename ({original_name})")
+
+    risk = min(100, risk)
+    verdict = "HIGH-RISK TROJAN APK" if risk >= 60 else ("SUSPICIOUS APK" if risk >= 35 else "LOW-RISK APK")
+    _set_cached(f"apk:{digest}", verdict, risk, " | ".join(flags[:5]) or "No high-risk permissions detected")
+    return risk, verdict, flags, digest, c2_urls

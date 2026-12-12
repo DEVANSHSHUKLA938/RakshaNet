@@ -7,3 +7,4 @@ opencv-python-headless
 python-dotenv
 yt-dlp
 edge-tts
+rapidfuzz
