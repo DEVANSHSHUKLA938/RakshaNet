@@ -29,25 +29,28 @@ export default {
 
     // 1. Edge-cached live cases directly from Supabase ledger (<30ms in India)
     if (url.pathname === "/api/cases" || url.pathname === "/api/ledger") {
-      const cache = caches.default;
-      const cacheKey = new Request(url.toString(), { method: "GET" });
-      const cached = await cache.match(cacheKey);
-      if (cached) {
-        return cached;
-      }
+    const cache = caches.default;
+    const cacheKey = new Request(url.toString(), { method: "GET" });
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      return cached;
+    }
 
-      const su = (env.SUPABASE_URL || "").trim().replace(/\/rest\/.*$/, "").replace(/\/+$/, "");
-      const sk = (env.SUPABASE_KEY || "").trim();
-      if (su && sk) {
-        try {
-          const sbRes = await fetch(`${su}/rest/v1/ledger?select=*&order=ts.desc&limit=50`, {
-            headers: {
-              apikey: sk,
-              Authorization: `Bearer ${sk}`,
-            },
-          });
-          if (sbRes.ok) {
-            const body = await sbRes.text();
+    const su = (env.SUPABASE_URL || "").trim().replace(/\/rest\/.*$/, "").replace(/\/+$/, "");
+    const sk = (env.SUPABASE_KEY || "").trim();
+    if (su && sk) {
+      try {
+        const sbRes = await fetch(`${su}/rest/v1/ledger?select=*&order=ts.desc&limit=50`, {
+          headers: {
+            apikey: sk,
+            Authorization: `Bearer ${sk}`,
+          },
+        });
+        if (sbRes.ok) {
+          const body = await sbRes.text();
+          let arr = [];
+          try { arr = JSON.parse(body); } catch (_) {}
+          if (Array.isArray(arr) && arr.length > 0) {
             const response = new Response(body, {
               status: 200,
               headers: corsHeaders({
@@ -59,11 +62,38 @@ export default {
             ctx.waitUntil(cache.put(cacheKey, response.clone()));
             return response;
           }
-        } catch (_) {}
-      }
+        }
+      } catch (_) {}
     }
 
-      // 1b. Serve Edge Blocklist directly from Supabase ledger (60s India Edge Cache)
+    try {
+      const originRes = await fetch("https://rakshanet-8ldu.onrender.com/api/ledger");
+      if (originRes.ok) {
+        const originBody = await originRes.text();
+        let oArr = [];
+        try { oArr = JSON.parse(originBody); } catch (_) {}
+        if (Array.isArray(oArr) && oArr.length > 0) {
+          const response = new Response(originBody, {
+            status: 200,
+            headers: corsHeaders({
+              "Content-Type": "application/json",
+              "Cache-Control": "public, max-age=60, s-maxage=60",
+              "X-RakshaNet-Edge": "Origin-Cached",
+            }),
+          });
+          ctx.waitUntil(cache.put(cacheKey, response.clone()));
+          return response;
+        }
+      }
+    } catch (_) {}
+
+    return new Response("[]", {
+      status: 200,
+      headers: corsHeaders({ "Content-Type": "application/json" }),
+    });
+  }
+
+  // 1b. Serve Edge Blocklist directly from Supabase ledger (60s India Edge Cache)
   if (url.pathname === "/api/blocklist") {
     const cache = caches.default;
     const cacheKey = new Request(url.toString(), { method: "GET" });
