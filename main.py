@@ -1424,6 +1424,37 @@ async def roundup_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as _re:
         await update.message.reply_text(f"Round-Up error: {_re}")
 
+def process_whatsapp_message(text_body):
+    txt = (text_body or "").strip()
+    low = txt.lower()
+    if not txt:
+        return "RakshaNet India Shield (by Devansh Shukla). Send any suspicious URL, viral claim, 'panic', or 'hygiene domain.com'. Cyber Helpline: 1930"
+    if "http://" in low or "https://" in low:
+        import re as _wre
+        from cyber_shield import scan_url_3layer
+        m = _wre.search(r"https?://\S+", txt)
+        target = m.group(0) if m else txt
+        res = scan_url_3layer(target, use_feeds=False, use_rdap=False)
+        return f"{res}\n\nMore tools: https://devanshshukla938.github.io/RakshaNet/ | Helpline: 1930"
+    if any(k in low for k in ("panic", "arrest", "police", "cbi", "ed ")):
+        return (
+            "DIGITAL ARREST PANIC SHIELD (RAKSHANET INDIA)\n"
+            "1. Indian Police/CBI/RBI NEVER arrest or interrogate on video call.\n"
+            "2. NEVER transfer money to any 'safe' account.\n"
+            "3. Cut the call & dial 1930 immediately (cybercrime.gov.in)."
+        )
+    if low.startswith("hygiene "):
+        from citizen_shield import audit_smb_website
+        dom = txt.split(None, 1)[1].strip()
+        res = audit_smb_website(dom)
+        return f"SMB Hygiene ({dom}): {res.get('score', 0)}/100 (Grade {res.get('grade', 'N/A')}) | Details: https://devanshshukla938.github.io/RakshaNet/"
+    from warfare_shield import analyze_crisis_claim
+    w = analyze_crisis_claim(txt)
+    verdict = w.get("verdict", "UNVERIFIED")
+    reason = w.get("reason", "Verify on official PIB/RBI/1930 portals.")
+    return f"RakshaNet Check: {verdict}\n{reason}\nWebsite: https://devanshshukla938.github.io/RakshaNet/ | Helpline: 1930"
+
+
 def _handle_feedback(qs):
     import time as _tf
     stars = int((qs.get("stars") or ["0"])[0] or 0)
@@ -1745,38 +1776,7 @@ _wt.Thread(target=_sb_keepalive_loop, daemon=True).start()
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 if os.environ.get("PORT"):
-    def process_whatsapp_message(text_body):
-    txt = (text_body or "").strip()
-    low = txt.lower()
-    if not txt:
-        return "RakshaNet India Shield (by Devansh Shukla). Send any suspicious URL, viral claim, 'panic', or 'hygiene domain.com'. Cyber Helpline: 1930"
-    if "http://" in low or "https://" in low:
-        import re as _wre
-        from cyber_shield import scan_url_3layer
-        m = _wre.search(r"https?://\S+", txt)
-        target = m.group(0) if m else txt
-        res = scan_url_3layer(target, use_feeds=False, use_rdap=False)
-        return f"{res}\n\nMore tools: https://devanshshukla938.github.io/RakshaNet/ | Helpline: 1930"
-    if any(k in low for k in ("panic", "arrest", "police", "cbi", "ed ")):
-        return (
-            "DIGITAL ARREST PANIC SHIELD (RAKSHANET INDIA)\n"
-            "1. Indian Police/CBI/RBI NEVER arrest or interrogate on video call.\n"
-            "2. NEVER transfer money to any 'safe' account.\n"
-            "3. Cut the call & dial 1930 immediately (cybercrime.gov.in)."
-        )
-    if low.startswith("hygiene "):
-        from citizen_shield import audit_smb_website
-        dom = txt.split(None, 1)[1].strip()
-        res = audit_smb_website(dom)
-        return f"SMB Hygiene ({dom}): {res.get('score', 0)}/100 (Grade {res.get('grade', 'N/A')}) | Details: https://devanshshukla938.github.io/RakshaNet/"
-    from warfare_shield import analyze_crisis_claim
-    w = analyze_crisis_claim(txt)
-    verdict = w.get("verdict", "UNVERIFIED")
-    reason = w.get("reason", "Verify on official PIB/RBI/1930 portals.")
-    return f"RakshaNet Check: {verdict}\n{reason}\nWebsite: https://devanshshukla938.github.io/RakshaNet/ | Helpline: 1930"
-
-
-class H(BaseHTTPRequestHandler):
+    class H(BaseHTTPRequestHandler):
         def _send_json(self, obj, code=200):
             import json as _jh
             data = _jh.dumps(obj).encode("utf-8")
