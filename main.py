@@ -1786,60 +1786,60 @@ if os.environ.get("PORT"):
             self.end_headers()
             self.wfile.write(data)
         def do_POST(self):
-        if self.path.startswith("/whatsapp/webhook"):
-            import json as _wjp, os as _wop, urllib.request as _wur
-            try:
-                length = int(self.headers.get("Content-Length", "0") or "0")
-                raw = self.rfile.read(min(length, 262144)) if length > 0 else b"{}"
-                payload = _wjp.loads(raw.decode("utf-8", errors="ignore") or "{}")
-                entries = payload.get("entry", []) or []
-                replied = 0
-                wa_token = (_wop.environ.get("WA_TOKEN", "") or "").strip()
-                wa_phone = (_wop.environ.get("WA_PHONE_ID", "") or "").strip()
-                for ent in entries:
-                    for chg in (ent.get("changes", []) or []):
-                        val = chg.get("value", {}) or {}
-                        for msg in (val.get("messages", []) or []):
-                            sender = (msg.get("from", "") or "").strip()
-                            body_txt = ((msg.get("text", {}) or {}).get("body", "") or "").strip()
-                            if sender and body_txt:
-                                reply_txt = process_whatsapp_message(body_txt)
-                                if wa_token and wa_phone:
-                                    api_url = f"https://graph.facebook.com/v21.0/{wa_phone}/messages"
-                                    out = _wjp.dumps({
-                                        "messaging_product": "whatsapp",
-                                        "to": sender,
-                                        "type": "text",
-                                        "text": {"body": reply_txt[:4000]},
-                                    }).encode("utf-8")
-                                    req = _wur.Request(
-                                        api_url,
-                                        data=out,
-                                        headers={
-                                            "Authorization": f"Bearer {wa_token}",
-                                            "Content-Type": "application/json",
-                                        },
-                                        method="POST",
-                                    )
-                                    try:
-                                        with _wur.urlopen(req, timeout=8):
-                                            replied += 1
-                                    except Exception:
-                                        pass
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(_wjp.dumps({"status": "ok", "replied": replied}).encode("utf-8"))
-            except Exception as e:
-                self.send_response(400)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(_wjp.dumps({"error": str(e)}).encode("utf-8"))
-            return
-        self.send_response(404)
-        self.end_headers()
+            if self.path.startswith("/whatsapp/webhook"):
+                import json as _wjp, os as _wop, urllib.request as _wur
+                try:
+                    length = int(self.headers.get("Content-Length", "0") or "0")
+                    raw = self.rfile.read(min(length, 262144)) if length > 0 else b"{}"
+                    payload = _wjp.loads(raw.decode("utf-8", errors="ignore") or "{}")
+                    entries = payload.get("entry", []) or []
+                    replied = 0
+                    wa_token = (_wop.environ.get("WA_TOKEN", "") or "").strip()
+                    wa_phone = (_wop.environ.get("WA_PHONE_ID", "") or "").strip()
+                    for ent in entries:
+                        for chg in (ent.get("changes", []) or []):
+                            val = chg.get("value", {}) or {}
+                            for msg in (val.get("messages", []) or []):
+                                sender = (msg.get("from", "") or "").strip()
+                                body_txt = ((msg.get("text", {}) or {}).get("body", "") or "").strip()
+                                if sender and body_txt:
+                                    reply_txt = process_whatsapp_message(body_txt)
+                                    if wa_token and wa_phone:
+                                        api_url = f"https://graph.facebook.com/v21.0/{wa_phone}/messages"
+                                        out = _wjp.dumps({
+                                            "messaging_product": "whatsapp",
+                                            "to": sender,
+                                            "type": "text",
+                                            "text": {"body": reply_txt[:4000]},
+                                        }).encode("utf-8")
+                                        req = _wur.Request(
+                                            api_url,
+                                            data=out,
+                                            headers={
+                                                "Authorization": f"Bearer {wa_token}",
+                                                "Content-Type": "application/json",
+                                            },
+                                            method="POST",
+                                        )
+                                        try:
+                                            with _wur.urlopen(req, timeout=8):
+                                                replied += 1
+                                        except Exception:
+                                            pass
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    self.wfile.write(_wjp.dumps({"status": "ok", "replied": replied}).encode("utf-8"))
+                except Exception as e:
+                    self.send_response(400)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    self.wfile.write(_wjp.dumps({"error": str(e)}).encode("utf-8"))
+                return
+            self.send_response(404)
+            self.end_headers()
 
-    def do_GET(self):
+        def do_GET(self):
             import json as _jh, os as _oh, urllib.parse as _up
             if self.path.startswith("/api/counter"):
                 import json as _jc2, urllib.parse as _upc
@@ -1855,24 +1855,24 @@ if os.environ.get("PORT"):
                 self.wfile.write(body)
                 return
             if self.path.startswith("/whatsapp/webhook"):
-            import os as _wos, urllib.parse as _wup
-            qs = _wup.parse_qs(_wup.urlparse(self.path).query)
-            mode = (qs.get("hub.mode", [""])[0] or "").strip()
-            token = (qs.get("hub.verify_token", [""])[0] or "").strip()
-            challenge = (qs.get("hub.challenge", [""])[0] or "").strip()
-            expected = (_wos.environ.get("WA_VERIFY_TOKEN", "rakshanet_wa_verify") or "rakshanet_wa_verify").strip()
-            if mode == "subscribe" and token == expected and challenge:
-                self.send_response(200)
-                self.send_header("Content-Type", "text/plain")
-                self.end_headers()
-                self.wfile.write(challenge.encode("utf-8"))
-            else:
-                self.send_response(403)
-                self.send_header("Content-Type", "text/plain")
-                self.end_headers()
-                self.wfile.write(b"Forbidden")
-            return
-        if self.path.startswith("/api/brand-shield"):
+                import os as _wos, urllib.parse as _wup
+                qs = _wup.parse_qs(_wup.urlparse(self.path).query)
+                mode = (qs.get("hub.mode", [""])[0] or "").strip()
+                token = (qs.get("hub.verify_token", [""])[0] or "").strip()
+                challenge = (qs.get("hub.challenge", [""])[0] or "").strip()
+                expected = (_wos.environ.get("WA_VERIFY_TOKEN", "rakshanet_wa_verify") or "rakshanet_wa_verify").strip()
+                if mode == "subscribe" and token == expected and challenge:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/plain")
+                    self.end_headers()
+                    self.wfile.write(challenge.encode("utf-8"))
+                else:
+                    self.send_response(403)
+                    self.send_header("Content-Type", "text/plain")
+                    self.end_headers()
+                    self.wfile.write(b"Forbidden")
+                return
+            if self.path.startswith("/api/brand-shield"):
                 import json as _jb, urllib.parse as _upb
                 from enterprise_shield import scan_brand_impersonation
                 qs = _upb.parse_qs(_upb.urlparse(self.path).query)
