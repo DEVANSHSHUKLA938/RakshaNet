@@ -154,6 +154,37 @@ try:
         print(f"[CT-Radar] Caught {len(_ct_hits)} pre-attack lookalike SSL certs!", flush=True)
 except Exception as _cte:
     print("[CT-Radar]", _cte, flush=True)
+try:
+    from cyber_shield import fetch_certin_advisories
+    _certs = fetch_certin_advisories(limit=4)
+    if _certs:
+        _su = os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
+        _sk = os.environ.get("SUPABASE_KEY", "").strip()
+        for _c in _certs[:3]:
+            _sec = ", ".join(_c["sectors"][:2])
+            conn.execute(
+                "INSERT OR IGNORE INTO seen_urls (url, title, risk_hint) VALUES (?, ?, ?)",
+                (_c["url"], f"[CERT-IN | {_c['severity']} | NCIIPC: {_sec}] {_c['title']}", _c["severity"]),
+            )
+            if _su and _sk:
+                _payload = json.dumps({
+                    "verdict": "CERT-IN ADVISORY",
+                    "summary": f"[{_c['severity']} | NCIIPC: {_sec}] {_c['title']}"[:220],
+                    "proof_url": _c["url"][:300],
+                    "ts": int(time.time()),
+                }).encode("utf-8")
+                _req = urllib.request.Request(
+                    f"{_su}/rest/v1/ledger",
+                    data=_payload,
+                    headers={"apikey": _sk, "Authorization": f"Bearer {_sk}", "Content-Type": "application/json"},
+                    method="POST",
+                )
+                try: urllib.request.urlopen(_req, timeout=6)
+                except Exception: pass
+        conn.commit()
+        print(f"[CERT-In] Synced {len(_certs)} NCIIPC-tagged advisories!", flush=True)
+except Exception as _ce:
+    print("[CERT-In]", _ce, flush=True)
 _push_cloudsync_to_supabase(conn)
 conn.close()
 print("[CloudSync] Cross-Platform Radar updated cleanly without docs/index.html git push!")

@@ -549,3 +549,85 @@ def build_takedown_packet(target: str, kind: str = "URL", risk: int = 85, indica
             "cert_in": "https://www.cert-in.org.in",
         },
     }
+
+
+NCIIPC_SECTORS = {
+    "Power & Energy": ("power", "grid", "scada", "energy", "electricity", "ntpc", "solar", "discom", "substation"),
+    "BFSI (Banking & UPI)": ("bank", "upi", "npci", "rbi", "swift", "atm", "payment", "sbi", "hdfc", "icici", "razorpay", "finacle"),
+    "Telecom & Digital Infra": ("telecom", "5g", "router", "cisco", "fortinet", "vpn", "dns", "bgp", "jio", "airtel", "bsnl", "android", "ios", "chrome", "windows"),
+    "Transport & Aviation": ("railway", "irctc", "aviation", "airport", "metro", "parivahan", "fastag", "vahan"),
+    "Government & Defence": ("gov.in", "nic.in", "ministry", "defence", "aadhaar", "uidai", "digilocker", "epfindia", "incometax"),
+    "Strategic (Space/Health)": ("isro", "drdo", "aiims", "hospital", "health", "atomic", "nuclear"),
+}
+
+
+def tag_nciipc_sector(text: str) -> list:
+    tl = (text or "").lower()
+    tags = [sec for sec, kws in NCIIPC_SECTORS.items() if any(k in tl for k in kws)]
+    return tags or ["General Citizen & Enterprise Tech"]
+
+
+def fetch_certin_advisories(limit: int = 8) -> list:
+    import xml.etree.ElementTree as ET
+    advisories = []
+    seen = set()
+
+    # Source A: Direct CERT-In homepage / advisories snippet (best-effort)
+    try:
+        req = urllib.request.Request(
+            "https://www.cert-in.org.in/",
+            headers={"User-Agent": "Mozilla/5.0 (compatible; RakshaNet-India/1.0)"},
+        )
+        with urllib.request.urlopen(req, timeout=7) as r:
+            html = r.read(400000).decode("utf-8", "ignore")
+        for href, title in re.findall(r'<a[^>]+href=["']([^"']*(?:CIVN|CIAD|advis|Advisory)[^"']*)["'][^>]*>(.*?)</a>', html, re.I | re.S):
+            clean_t = re.sub(r"<[^>]+>", " ", title)
+            clean_t = re.sub(r"\s+", " ", clean_t).strip()
+            if len(clean_t) < 12:
+                continue
+            full_u = urllib.parse.urljoin("https://www.cert-in.org.in/", href)
+            if full_u in seen:
+                continue
+            seen.add(full_u)
+            sev = "CRITICAL" if any(k in clean_t.lower() for k in ("critical", "zero-day", "remote code", "rce")) else "HIGH"
+            advisories.append({
+                "title": clean_t[:160],
+                "url": full_u,
+                "severity": sev,
+                "sectors": tag_nciipc_sector(clean_t),
+                "source": "CERT-In Official",
+            })
+            if len(advisories) >= limit:
+                break
+    except Exception:
+        pass
+
+    # Source B: Verified CERT-In Google News RSS fallback
+    if len(advisories) < limit:
+        try:
+            rss_u = "https://news.google.com/rss/search?q=%22CERT-In%22+(advisory+OR+vulnerability+OR+warning)&hl=en-IN&gl=IN&ceid=IN:en"
+            req = urllib.request.Request(rss_u, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=7) as r:
+                xml_txt = r.read(500000).decode("utf-8", "ignore")
+            root = ET.fromstring(xml_txt)
+            for item in root.findall(".//item"):
+                t_el, l_el = item.find("title"), item.find("link")
+                clean_t = (t_el.text or "").strip() if t_el is not None else ""
+                link = (l_el.text or "").strip() if l_el is not None else ""
+                if not clean_t or not link or link in seen:
+                    continue
+                seen.add(link)
+                sev = "CRITICAL" if any(k in clean_t.lower() for k in ("critical", "high-risk", "high severity", "zero-day", "chrome", "android")) else "HIGH"
+                advisories.append({
+                    "title": clean_t[:160],
+                    "url": link,
+                    "severity": sev,
+                    "sectors": tag_nciipc_sector(clean_t),
+                    "source": "CERT-In Advisory Feed",
+                })
+                if len(advisories) >= limit:
+                    break
+        except Exception:
+            pass
+
+    return advisories

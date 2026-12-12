@@ -1568,7 +1568,25 @@ async def takedown_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(pkt["packet"][:3900])
 
 app.add_handler(CommandHandler("guard", guard_cmd))
+
+async def certin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    msg = await update.message.reply_text("[CERT-In + NCIIPC] Fetching live India security advisories...")
+    try:
+        from cyber_shield import fetch_certin_advisories
+        advs = await asyncio.to_thread(fetch_certin_advisories, 6)
+        if not advs:
+            await msg.edit_text("[CERT-In] No advisories fetched right now. Check https://www.cert-in.org.in/")
+            return
+        lines = []
+        for a in advs:
+            secs = ", ".join(a["sectors"][:2])
+            lines.append(f"• [{a['severity']}] {a['title']}\n  NCIIPC Sector: {secs}\n  {a['url']}")
+        await msg.edit_text("[LIVE CERT-IN + NCIIPC ADVISORIES]\n\n" + "\n\n".join(lines)[:3800], disable_web_page_preview=True)
+    except Exception as _e:
+        await msg.edit_text(f"[CERT-In] Error: {_e}")
+
 app.add_handler(CommandHandler("takedown", takedown_cmd))
+app.add_handler(CommandHandler("certin", certin_cmd))
 app.add_handler(CallbackQueryHandler(button_tap))
 import threading as _wt
 _wt.Thread(target=_watchlist_loop, daemon=True).start()
@@ -1589,6 +1607,18 @@ if os.environ.get("PORT"):
             self.wfile.write(data)
         def do_GET(self):
             import json as _jh, os as _oh, urllib.parse as _up
+            if self.path.startswith("/api/certin"):
+                import json as _jc
+                from cyber_shield import fetch_certin_advisories
+                advs = fetch_certin_advisories(limit=8)
+                body = _jc.dumps({"count": len(advs), "advisories": advs}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path.startswith("/api/takedown"):
                 import json as _jt, urllib.parse as _upt
                 from cyber_shield import build_takedown_packet, scan_url_3layer
