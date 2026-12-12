@@ -443,3 +443,27 @@ def scan_crtsh_typosquats(max_brands: int = 4):
     conn.commit()
     conn.close()
     return alerts
+
+
+def sync_blocklist_entry(target: str, reason: str, kind: str = "URL"):
+    su = os.getenv("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
+    sk = os.getenv("SUPABASE_KEY", "").strip()
+    if not (su and sk and target):
+        return False
+    try:
+        payload = json.dumps({
+            "verdict": "CYBER THREAT",
+            "summary": f"[BLOCKLIST:{kind}] {target[:90]} — {reason[:110]}"[:220],
+            "proof_url": "https://cybercrime.gov.in",
+            "ts": int(time.time()),
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"{su}/rest/v1/ledger",
+            data=payload,
+            headers={"apikey": sk, "Authorization": f"Bearer {sk}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        urllib.request.urlopen(req, timeout=6)
+        return True
+    except Exception:
+        return False
