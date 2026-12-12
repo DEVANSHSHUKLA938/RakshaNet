@@ -852,6 +852,22 @@ async function rnRunTool() {
     } else if (_rnActiveTool === "certin" && Array.isArray(data.advisories)) {
       const lines = data.advisories.slice(0, 6).map((a, i) => `${i+1}. [${a.severity || "HIGH"}] ${a.title} (${a.nciipc_sector || "General"})\n   ${a.link || ""}`);
       rnShowToolOutput("LIVE CERT-IN ADVISORIES & NCIIPC SECTORS:\n\n" + lines.join("\n\n"));
+    } else if (_rnActiveTool === "url") {
+      const st = data.status || (data.risk >= 60 ? "BLOCK" : "CHECK");
+      const rk = data.risk !== undefined ? data.risk : "N/A";
+      const rsn = data.reason || data.message || "Verified via RakshaNet Threat-Intel Edge.";
+      rnShowToolOutput(`PHISHING URL CHECK\n\nStatus: ${st} (Risk Score: ${rk}/100)\nDetails: ${rsn}\n\nTip: Never enter OTP/KYC on unverified links. Dial 1930 for fraud.`);
+    } else if (_rnActiveTool === "hygiene") {
+      const sc = data.score !== undefined ? data.score : 0;
+      const gr = data.grade || "N/A";
+      const iss = Array.isArray(data.issues) && data.issues.length ? "\nIssues Found:\n- " + data.issues.join("\n- ") : "\nNo major hygiene issues detected.";
+      rnShowToolOutput(`SMB WEBSITE HYGIENE AUDIT (${data.domain || inp})\n\nScore: ${sc}/100 (Grade ${gr})${iss}`);
+    } else if (_rnActiveTool === "brand") {
+      const cnt = data.suspicious_count || 0;
+      const list = Array.isArray(data.findings) && cnt > 0
+        ? "\nLookalike Domains Found:\n" + data.findings.slice(0, 8).map((x, i) => `${i+1}. ${x.domain} (${x.source || "DNS/CT"})`).join("\n")
+        : "\nNo active lookalike scam domains found right now.";
+      rnShowToolOutput(`B2B BRAND IMPERSONATION REPORT (${data.brand || inp})\n\nSuspicious Lookalikes: ${cnt}${list}\n\nAdvisory: ${data.advisory || "Report impersonators via 1930 Takedown Packet."}`);
     } else {
       rnShowToolOutput(JSON.stringify(data, null, 2));
     }
