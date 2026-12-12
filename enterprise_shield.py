@@ -51,3 +51,102 @@ def log_audit_event(tenant_id: str, action: str, target: str, status: str = "OK"
             urllib.request.urlopen(req, timeout=4)
         except Exception:
             pass
+
+import re
+import socket
+import urllib.parse
+from datetime import datetime, timezone
+
+
+def scan_brand_impersonation(brand_name: str, official_domain: str = "") -> dict:
+    b = re.sub(r"[^a-z0-9]", "", (brand_name or "").lower())
+    off = (official_domain or "").strip().lower().replace("https://", "").replace("http://", "").split("/")[0]
+    if len(b) < 2:
+        return {"error": "Brand name too short"}
+
+    live_lookalikes = []
+    # 1) Active DNS check on common Indian coaching/brand scam permutations
+    perms = [
+        f"{b}-official.com", f"{b}-fees.com", f"{b}-admission.com",
+        f"{b}-scholarship.xyz", f"{b}-pay.in", f"{b}support.xyz",
+    ]
+    for dom in perms:
+        if off and (dom == off or dom.endswith("." + off)):
+            continue
+        try:
+            ip = socket.gethostbyname(dom)
+            if ip:
+                live_lookalikes.append({"domain": dom, "ip": ip, "source": "Active DNS Permutation"})
+        except Exception:
+            pass
+
+    # 2) crt.sh SSL certificate lookalike check
+    try:
+        u = f"https://crt.sh/?q=%25{urllib.parse.quote(b)}-%25&output=json"
+        req = urllib.request.Request(u, headers={"User-Agent": "RakshaNet-BrandShield/1.0"})
+        with urllib.request.urlopen(req, timeout=7) as r:
+            raw = r.read(800000).decode("utf-8", "ignore")
+        rows = json.loads(raw) if raw.strip().startswith("[") else []
+        seen = {x["domain"] for x in live_lookalikes}
+        for row in rows[:30]:
+            for dom in (row.get("name_value") or "").lower().splitlines():
+                dom = dom.strip().lstrip("*.")
+                if not dom or "." not in dom or dom in seen:
+                    continue
+                if off and (dom == off or dom.endswith("." + off)):
+                    continue
+                seen.add(dom)
+                live_lookalikes.append({"domain": dom, "ip": "CT-Log", "source": "crt.sh SSL"})
+                if len(live_lookalikes) >= 10:
+                    break
+            if len(live_lookalikes) >= 10:
+                break
+    except Exception:
+        pass
+
+    log_audit_event("b2b", "BRAND_SCAN", f"{brand_name} ({off})", f"FOUND:{len(live_lookalikes)}")
+    return {
+        "brand": brand_name,
+        "official_domain": off or "Not specified",
+        "suspicious_count": len(live_lookalikes),
+        "findings": live_lookalikes,
+        "advisory": "Report impersonators via /takedown <domain> and cybercrime.gov.in (1930).",
+    }
+
+
+def generate_monthly_telemetry_report() -> dict:
+    now_dt = datetime.now(timezone.utc)
+    month_label = now_dt.strftime("%B %Y")
+    counts = {"narratives": 0, "url_cache": 0, "ct_alerts": 0, "evidence_vault": 0, "audit_logs": 0, "video_hashes": 0}
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        for tbl in counts:
+            try:
+                row = conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()
+                counts[tbl] = int(row[0]) if row else 0
+            except Exception:
+                pass
+        conn.close()
+    except Exception:
+        pass
+
+    report_md = (
+        f"=== RAKSHANET INDIA — MONTHLY CYBER-FRAUD TELEMETRY REPORT ({month_label}) ===\n"
+        f"Author & Lead Architect: Devansh Shukla\n"
+        f"Portal: https://devanshshukla938.github.io/RakshaNet/ | Citizen Helpline: 1930\n\n"
+        f"1. TELEMETRY SUMMARY (LIVE DB)\n"
+        f"• Verified Narrative Debunks : {counts['narratives']}\n"
+        f"• Scanned/Cached URLs & APKs : {counts['url_cache']}\n"
+        f"• Pre-Attack CT SSL Alerts   : {counts['ct_alerts']}\n"
+        f"• SHA-256 Evidence Records   : {counts['evidence_vault']}\n"
+        f"• Debunked Video Fingerprints: {counts['video_hashes']}\n"
+        f"• Security Audit Events      : {counts['audit_logs']}\n\n"
+        f"2. TOP INDIA THREAT VECTORS TRACKED\n"
+        f"• Fake Bank/KYC & RTO-Challan Trojan APKs (SMS/Accessibility Stealers)\n"
+        f"• 'Digital Arrest' Video-Call Extortion Scams\n"
+        f"• Pre-Attack Lookalike SSL Domains targeting BFSI & Govt Portals\n"
+        f"• Recycled Gaming/Conflict Clips & Economic/UPI FUD Narratives\n\n"
+        f"3. CITIZEN ACTION\n"
+        f"Verify before sharing via @rakshanet_devansh_bot | Report cyber fraud at cybercrime.gov.in or dial 1930."
+    )
+    return {"month": month_label, "counts": counts, "report_text": report_md}

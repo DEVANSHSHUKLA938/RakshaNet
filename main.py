@@ -1707,7 +1707,34 @@ async def dns_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 app.add_handler(CommandHandler("panic", panic_cmd))
+
+async def brand_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    args = context.args or []
+    if not args:
+        await update.message.reply_text("Usage: /brand <BrandName> [official_domain]\nExample: /brand PhysicsWallah pw.live")
+        return
+    br = args[0]
+    off = args[1] if len(args) > 1 else ""
+    msg = await update.message.reply_text(f"[B2B Brand Shield] Scanning impersonators & fake SSL certs for {br}...")
+    from enterprise_shield import scan_brand_impersonation
+    res = await asyncio.to_thread(scan_brand_impersonation, br, off)
+    if "error" in res:
+        await msg.edit_text(res["error"])
+        return
+    if not res["findings"]:
+        await msg.edit_text(f"[B2B Brand Shield] {br}: No active lookalike DNS/CT impersonators found in this scan.")
+        return
+    lines = [f"• {x['domain']} ({x['source']} | {x['ip']})" for x in res["findings"][:8]]
+    await msg.edit_text(f"[B2B IMPERSONATION REPORT: {br}]\nFound {res['suspicious_count']} lookalikes:\n\n" + "\n".join(lines) + f"\n\n{res['advisory']}")
+
+async def report_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    from enterprise_shield import generate_monthly_telemetry_report
+    rep = await asyncio.to_thread(generate_monthly_telemetry_report)
+    await update.message.reply_text(rep["report_text"][:3900], disable_web_page_preview=True)
+
 app.add_handler(CommandHandler("dns", dns_cmd))
+app.add_handler(CommandHandler("brand", brand_cmd))
+app.add_handler(CommandHandler("report", report_cmd))
 app.add_handler(CommandHandler("voice", voice_cmd))
 app.add_handler(CallbackQueryHandler(button_tap))
 import threading as _wt
@@ -1735,6 +1762,32 @@ if os.environ.get("PORT"):
                 qs = _upc.parse_qs(_upc.urlparse(self.path).query)
                 cl = (qs.get("claim", ["Unverified viral claim"])[0] or "")[:240]
                 body = _jc2.dumps(build_counter_kit(cl)).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path.startswith("/api/brand-shield"):
+                import json as _jb, urllib.parse as _upb
+                from enterprise_shield import scan_brand_impersonation
+                qs = _upb.parse_qs(_upb.urlparse(self.path).query)
+                br = (qs.get("brand", [""])[0] or "").strip()
+                dm = (qs.get("domain", [""])[0] or "").strip()
+                res = scan_brand_impersonation(br, dm) if br else {"error": "Missing ?brand= parameter"}
+                body = _jb.dumps(res).encode("utf-8")
+                self.send_response(200 if "brand" in res else 400)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path.startswith("/api/telemetry-report"):
+                import json as _jr
+                from enterprise_shield import generate_monthly_telemetry_report
+                body = _jr.dumps(generate_monthly_telemetry_report()).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Access-Control-Allow-Origin", "*")
