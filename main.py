@@ -1287,8 +1287,36 @@ def upload_yt_short(claim, fact, purl):
     except Exception as e:
         print(f"[YT Error] {e}", flush=True)
 #
+def _enqueue_supabase_job(job_type, payload):
+    import os, json, urllib.request
+    su = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    sk = os.environ.get("SUPABASE_KEY", "").strip()
+    if not su or not sk:
+        return False
+    try:
+        req = urllib.request.Request(
+            f"{su}/rest/v1/jobs",
+            data=json.dumps({"job_type": job_type, "payload": payload, "status": "pending"}).encode("utf-8"),
+            headers={
+                "apikey": sk,
+                "Authorization": f"Bearer {sk}",
+                "Content-Type": "application/json",
+                "Prefer": "return=minimal",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.status in (200, 201, 204)
+    except Exception as _je:
+        print(f"[JOB ENQUEUE ERR] {_je}", flush=True)
+        return False
+
 def _yt_bg(q, fact, purl):
-    import threading, sqlite3, datetime
+    import os, threading, sqlite3, datetime
+    if os.environ.get("OFFLOAD_YT_TO_GH", "1").strip() == "1":
+        if _enqueue_supabase_job("youtube_short", {"claim": str(q)[:300], "fact": str(fact)[:1200], "purl": str(purl)[:500]}):
+            print("[YT QUEUED -> SUPABASE]", str(q)[:60], flush=True)
+            return
     def _run():
         upload_yt_short(q, fact, purl)
         try:
