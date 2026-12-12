@@ -185,6 +185,18 @@ try:
         print(f"[CERT-In] Synced {len(_certs)} NCIIPC-tagged advisories!", flush=True)
 except Exception as _ce:
     print("[CERT-In]", _ce, flush=True)
+try:
+    from warfare_shield import fetch_autonomous_warfare_radar
+    _w_items = fetch_autonomous_warfare_radar(limit=4)
+    for _wi in _w_items:
+        conn.execute(
+            "INSERT OR IGNORE INTO seen_urls (url, title, risk_hint) VALUES (?, ?, ?)",
+            (_wi["url"], f"[{_wi['source']}] {_wi['title']}", "WATCH"),
+        )
+    conn.commit()
+    print(f"[Narrative-Radar] Synced {len(_w_items)} GDELT/Reddit/PIB items!", flush=True)
+except Exception as _we:
+    print("[Narrative-Radar]", _we, flush=True)
 _push_cloudsync_to_supabase(conn)
 conn.close()
 print("[CloudSync] Cross-Platform Radar updated cleanly without docs/index.html git push!")

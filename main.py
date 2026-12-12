@@ -882,6 +882,13 @@ async def handle_media(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f = await context.bot.get_file(m.file_id, read_timeout=120, write_timeout=120, connect_timeout=30)
         await f.download_to_drive(p, read_timeout=120, write_timeout=120, connect_timeout=30)
         tech_flags = _ffprobe_forensics(p) if ext == ".mp4" else []
+        if ext == '.mp4':
+            try:
+                from warfare_shield import analyze_video_forensics
+                _vf = await asyncio.to_thread(analyze_video_forensics, p, (update.message.caption or ''))
+                tech_flags.extend(_vf.get('flags', []))
+            except Exception:
+                pass
         if ext == ".mp4":
             f0 = p + "_f0.jpg"
             try:
@@ -951,6 +958,13 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f = await context.bot.get_file(update.message.photo[-1].file_id, read_timeout=120, write_timeout=120, connect_timeout=30)
         await f.download_to_drive(p, read_timeout=120, write_timeout=120, connect_timeout=30)
         k = os.environ.get("GROQ_API_KEY", "").strip()
+        try:
+            from warfare_shield import analyze_photo_forensics
+            _pf = analyze_photo_forensics(p, (update.message.caption or ''))
+            if _pf['risk'] >= 55 and _pf['flags']:
+                await update.message.reply_text('[EXIF/AI FORENSICS ALERT] Risk ' + str(_pf['risk']) + '/100:\n• ' + '\n• '.join(_pf['flags'][:4]))
+        except Exception:
+            pass
         b64 = base64.b64encode(open(p, "rb").read()).decode()
         vis_prompt = (
             "Analyze this image for fact-checking in 1-2 short English sentences:\n"
@@ -1586,7 +1600,30 @@ async def certin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await msg.edit_text(f"[CERT-In] Error: {_e}")
 
 app.add_handler(CommandHandler("takedown", takedown_cmd))
+
+async def warfare_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    arg = " ".join(context.args).strip() if context.args else ""
+    if arg.startswith(("http://", "https://")):
+        msg = await update.message.reply_text("[Warfare Forensics] Analyzing multi-minute video keyframes & audio signals...")
+        from warfare_shield import scan_remote_video_url
+        res = await asyncio.to_thread(scan_remote_video_url, arg, "")
+        if not res.get("ok"):
+            await msg.edit_text(f"[Warfare Forensics] {res.get('error', 'Failed')}")
+            return
+        fl = "\n".join(f"• {x}" for x in res.get("flags", [])) or "• No gaming/recycled/synthetic artifacts flagged"
+        await msg.edit_text(f"[VIDEO FORENSICS] Risk: {res['risk']}/100 | Duration: {res.get('duration_s', 0)}s\n\n{fl}")
+        return
+    msg = await update.message.reply_text("[India Narrative Radar] Fetching GDELT + Reddit + PIB Defence signals...")
+    from warfare_shield import fetch_autonomous_warfare_radar
+    items = await asyncio.to_thread(fetch_autonomous_warfare_radar, 6)
+    if not items:
+        await msg.edit_text("[Narrative Radar] No active crisis spikes detected right now.")
+        return
+    lines = [f"• [{it['source']}] {it['title']}\n  {it['url']}" for it in items]
+    await msg.edit_text("[AUTONOMOUS INDIA NARRATIVE RADAR]\n\n" + "\n\n".join(lines)[:3800], disable_web_page_preview=True)
+
 app.add_handler(CommandHandler("certin", certin_cmd))
+app.add_handler(CommandHandler("warfare", warfare_cmd))
 app.add_handler(CallbackQueryHandler(button_tap))
 import threading as _wt
 _wt.Thread(target=_watchlist_loop, daemon=True).start()
@@ -1607,6 +1644,18 @@ if os.environ.get("PORT"):
             self.wfile.write(data)
         def do_GET(self):
             import json as _jh, os as _oh, urllib.parse as _up
+            if self.path.startswith("/api/warfare"):
+                import json as _jw
+                from warfare_shield import fetch_autonomous_warfare_radar
+                items = fetch_autonomous_warfare_radar(limit=8)
+                body = _jw.dumps({"count": len(items), "items": items}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path.startswith("/api/certin"):
                 import json as _jc
                 from cyber_shield import fetch_certin_advisories
