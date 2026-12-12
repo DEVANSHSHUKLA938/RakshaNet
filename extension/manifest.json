@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "RakshaNet India — Zero-Search Cyber Shield",
+  "version": "1.0.0",
+  "description": "Auto-blocks Indian banking/UPI phishing domains & Trojan APKs via RakshaNet Edge Blocklist. Built by Devansh Shukla.",
+  "permissions": ["declarativeNetRequest", "alarms", "storage"],
+  "host_permissions": ["https://rakshanet-edge.devanshshukla938.workers.dev/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "RakshaNet Shield" }
+}

@@ -1,3 +1,13 @@
+const _EDGE_RL = new Map();
+function _isRateLimited(ip) {
+  const now = Date.now();
+  const rec = _EDGE_RL.get(ip) || { ts: now, n: 0 };
+  if (now - rec.ts > 60000) { rec.ts = now; rec.n = 1; _EDGE_RL.set(ip, rec); return false; }
+  rec.n += 1;
+  _EDGE_RL.set(ip, rec);
+  return rec.n > 30;
+}
+
 const RENDER_ORIGIN = "https://rakshanet-8ldu.onrender.com";
 
 function corsHeaders(extra = {}) {
@@ -83,6 +93,66 @@ export default {
     } catch (_) {
       return new Response(JSON.stringify({ count: 0, entries: [] }), { status: 200, headers: corsHeaders({ "Content-Type": "application/json" }) });
     }
+  }
+
+  // 1c. Public Threat-Intel API (/v1/check?url=...) — Rate-Limited (30 req/min/IP)
+  if (url.pathname === "/v1/check") {
+    const ip = request.headers.get("CF-Connecting-IP") || "anon";
+    if (_isRateLimited(ip)) {
+      return new Response(JSON.stringify({ error: "Rate limit exceeded (30 req/min)", retry_after: 60 }), {
+        status: 429,
+        headers: corsHeaders({ "Content-Type": "application/json", "Retry-After": "60" }),
+      });
+    }
+    const rawTarget = (url.searchParams.get("url") || url.searchParams.get("domain") || "").trim();
+    if (!rawTarget) {
+      return new Response(JSON.stringify({ error: "Missing ?url= or ?domain= parameter" }), {
+        status: 400,
+        headers: corsHeaders({ "Content-Type": "application/json" }),
+      });
+    }
+    let dom = rawTarget.toLowerCase().replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
+    let risk = 0;
+    const reasons = [];
+    const official = ["gov.in", "nic.in", "sbi.co.in", "onlinesbi.sbi", "hdfcbank.com", "icicibank.com", "axisbank.com", "npci.org.in"];
+    const isOfficial = official.some((o) => dom === o || dom.endsWith("." + o));
+    if (!isOfficial) {
+      if (/\.(apk|exe|bat|scr|vbs)(\?|$)/i.test(rawTarget)) { risk += 90; reasons.push("Executable/APK download threat"); }
+      if (/\.(xyz|top|click|vip|club|online|site|icu|buzz)$/i.test(dom)) { risk += 25; reasons.push("High-risk TLD"); }
+      if (/(sbi|hdfc|icici|axis|parivahan|echallan|pmkisan|aadhaar|epfindia|incometax|paytm|phonepe)/i.test(dom)) {
+        risk += 65;
+        reasons.push("Suspected Indian bank/govt lookalike domain");
+      }
+    }
+    const sbUrl = (env.SUPABASE_URL || "").replace(/\/+$/, "");
+    const sbKey = env.SUPABASE_KEY || "";
+    if (sbUrl && sbKey && risk < 70) {
+      try {
+        const sbRes = await fetch(`${sbUrl}/rest/v1/ledger?verdict=eq.CYBER%20THREAT&select=summary&limit=100`, {
+          headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` },
+        });
+        if (sbRes.ok) {
+          const rows = await sbRes.json();
+          if (rows.some((r) => (r.summary || "").toLowerCase().includes(dom))) {
+            risk = Math.max(risk, 90);
+            reasons.push("Matched RakshaNet Threat Blocklist");
+          }
+        }
+      } catch (_) {}
+    }
+    risk = Math.min(100, risk);
+    const status = risk >= 70 ? "BLOCK" : (risk >= 40 ? "CAUTION" : "SAFE");
+    return new Response(JSON.stringify({
+      status,
+      risk,
+      domain: dom,
+      reasons: reasons.length ? reasons : ["No blocklist or lookalike match"],
+      helpline: "1930",
+      portal: "https://cybercrime.gov.in",
+    }), {
+      status: 200,
+      headers: corsHeaders({ "Content-Type": "application/json", "Cache-Control": "public, max-age=60", "X-RakshaNet-Edge": "ThreatIntel-v1" }),
+    });
   }
 
 // 2. Proxy remaining endpoints (/api/stats, /api/feedback, /verify, /) to Render
