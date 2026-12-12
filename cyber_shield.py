@@ -351,3 +351,95 @@ def scan_apk_file(file_path: str, original_name: str = ""):
     verdict = "HIGH-RISK TROJAN APK" if risk >= 60 else ("SUSPICIOUS APK" if risk >= 35 else "LOW-RISK APK")
     _set_cached(f"apk:{digest}", verdict, risk, " | ".join(flags[:5]) or "No high-risk permissions detected")
     return risk, verdict, flags, digest, c2_urls
+
+
+CT_WATCH_PATTERNS = [
+    ("sbi", "%sbi-kyc%"),
+    ("sbi", "%onlinesbi-%"),
+    ("hdfc", "%hdfc-kyc%"),
+    ("icici", "%icici-kyc%"),
+    ("parivahan", "%parivahan-%"),
+    ("echallan", "%echallan-%"),
+    ("pmkisan", "%pmkisan-%"),
+    ("uidai", "%aadhaar-%"),
+    ("epfindia", "%epfindia-%"),
+    ("incometax", "%incometax-%"),
+    ("npci", "%bhim-upi%"),
+    ("paytm", "%paytm-kyc%"),
+]
+
+LURE_WORDS = ("kyc", "login", "update", "verify", "refund", "challan", "reward", "bonus", "apk", "pay", "support", "helpdesk")
+
+
+def _ensure_ct_table():
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS ct_alerts "
+            "(domain TEXT PRIMARY KEY, brand TEXT, issuer TEXT, risk INT, ts INT)"
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+
+def scan_crtsh_typosquats(max_brands: int = 4):
+    import random
+    _ensure_ct_table()
+    _ensure_cache_table()
+    picks = random.sample(CT_WATCH_PATTERNS, min(max_brands, len(CT_WATCH_PATTERNS)))
+    alerts = []
+    now = int(time.time())
+    conn = sqlite3.connect(DB_FILE)
+    for brand, pat in picks:
+        try:
+            url = f"https://crt.sh/?q={urllib.parse.quote(pat)}&output=json"
+            req = urllib.request.Request(url, headers={"User-Agent": "RakshaNet-CT-Radar/1.0"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                raw = r.read(1500000).decode("utf-8", "ignore")
+            rows = json.loads(raw) if raw.strip().startswith("[") else []
+        except Exception:
+            continue
+        seen_batch = set()
+        for row in rows[:60]:
+            nv = (row.get("name_value") or "").lower()
+            issuer = (row.get("issuer_name") or "")[:120]
+            for dom in nv.splitlines():
+                dom = dom.strip().lstrip("*.")
+                if not dom or " " in dom or "." not in dom or dom in seen_batch:
+                    continue
+                seen_batch.add(dom)
+                if _is_official_domain(dom):
+                    continue
+                risk = 40
+                reasons = [f"New SSL cert matching '{brand}'"]
+                if any(w in dom for w in LURE_WORDS):
+                    risk += 30
+                    reasons.append("Contains phishing lure keyword")
+                if dom.endswith(SUSPICIOUS_TLDS):
+                    risk += 25
+                    reasons.append("High-risk TLD")
+                t_risk, t_msg = _check_typosquatting(dom)
+                if t_risk:
+                    risk = max(risk + 15, t_risk + 15)
+                    reasons.append(t_msg)
+                risk = min(100, risk)
+                if risk < 65:
+                    continue
+                already = conn.execute("SELECT 1 FROM ct_alerts WHERE domain=?", (dom,)).fetchone()
+                if already:
+                    continue
+                conn.execute(
+                    "INSERT OR IGNORE INTO ct_alerts (domain, brand, issuer, risk, ts) VALUES (?, ?, ?, ?, ?)",
+                    (dom, brand, issuer, risk, now),
+                )
+                msg = "; ".join(reasons[:3])
+                conn.execute(
+                    "INSERT OR REPLACE INTO url_cache (target, verdict, risk, details, ts) VALUES (?, ?, ?, ?, ?)",
+                    (f"https://{dom}", "CYBER THREAT", risk, msg, now),
+                )
+                alerts.append({"domain": dom, "brand": brand, "risk": risk, "reason": msg})
+    conn.commit()
+    conn.close()
+    return alerts

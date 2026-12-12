@@ -1501,7 +1501,22 @@ async def handle_document(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 pass
 
 app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
+
+async def ctradar_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    msg = await update.message.reply_text("[CT-Radar] Scanning crt.sh Certificate Transparency logs for Indian Bank/Govt lookalike SSL certs...")
+    try:
+        from cyber_shield import scan_crtsh_typosquats
+        hits = await asyncio.to_thread(scan_crtsh_typosquats, 3)
+        if not hits:
+            await msg.edit_text("[CT-Radar] Scan complete: No new unlogged high-risk lookalike SSL certificates in this batch.")
+            return
+        lines = [f"• {h['domain']} ({h['brand'].upper()} | Risk {h['risk']}/100)" for h in hits[:8]]
+        await msg.edit_text("[PRE-ATTACK CT RADAR] Newly issued lookalike SSL domains:\n\n" + "\n".join(lines) + "\n\nAuto-blocked in RakshaNet cache. Never open unverified links!")
+    except Exception as _e:
+        await msg.edit_text(f"[CT-Radar] Temporary crt.sh timeout: {_e}")
+
 app.add_handler(MessageHandler(filters.Document.ALL, handle_document))
+app.add_handler(CommandHandler("ctradar", ctradar_cmd))
 app.add_handler(CallbackQueryHandler(button_tap))
 import threading as _wt
 _wt.Thread(target=_watchlist_loop, daemon=True).start()

@@ -124,6 +124,36 @@ def _push_cloudsync_to_supabase(db_conn):
             pass
     print(f"[CloudSync] Synced {pushed} radar items directly to Supabase ledger (zero git push)!")
 
+try:
+    from cyber_shield import scan_crtsh_typosquats
+    _ct_hits = scan_crtsh_typosquats(max_brands=4)
+    if _ct_hits:
+        _su = os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
+        _sk = os.environ.get("SUPABASE_KEY", "").strip()
+        for _h in _ct_hits[:5]:
+            conn.execute(
+                "INSERT OR IGNORE INTO seen_urls (url, title, risk_hint) VALUES (?, ?, ?)",
+                (f"https://{_h['domain']}", f"[PRE-ATTACK CT RADAR] Lookalike SSL cert for {_h['brand'].upper()}: {_h['domain']} (Risk {_h['risk']}/100)", "HIGH ALERT"),
+            )
+            if _su and _sk:
+                _payload = json.dumps({
+                    "verdict": "CYBER THREAT",
+                    "summary": f"[PRE-ATTACK CT] Fake {_h['brand'].upper()} SSL domain: {_h['domain']} ({_h['risk']}/100)"[:220],
+                    "proof_url": f"https://crt.sh/?q={urllib.parse.quote(_h['domain'])}",
+                    "ts": int(time.time()),
+                }).encode("utf-8")
+                _req = urllib.request.Request(
+                    f"{_su}/rest/v1/ledger",
+                    data=_payload,
+                    headers={"apikey": _sk, "Authorization": f"Bearer {_sk}", "Content-Type": "application/json"},
+                    method="POST",
+                )
+                try: urllib.request.urlopen(_req, timeout=6)
+                except Exception: pass
+        conn.commit()
+        print(f"[CT-Radar] Caught {len(_ct_hits)} pre-attack lookalike SSL certs!", flush=True)
+except Exception as _cte:
+    print("[CT-Radar]", _cte, flush=True)
 _push_cloudsync_to_supabase(conn)
 conn.close()
 print("[CloudSync] Cross-Platform Radar updated cleanly without docs/index.html git push!")
