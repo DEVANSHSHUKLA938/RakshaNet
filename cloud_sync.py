@@ -85,9 +85,48 @@ for i, (pname, link, title, words) in enumerate(platform_hits):
     conn.execute("INSERT OR IGNORE INTO seen_urls (url, title, risk_hint) VALUES (?, ?, ?)", (link, f"[{pname}] {title}", hint))
 
 conn.commit()
+
+def _push_cloudsync_to_supabase(db_conn):
+    import json, os, time, urllib.request
+    su = os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
+    sk = os.environ.get("SUPABASE_KEY", "").strip()
+    if not su or not sk:
+        print("[CloudSync] SUPABASE_URL/KEY not set; skipping remote ledger sync.")
+        return
+    rows = db_conn.execute(
+        "SELECT url, title, risk_hint FROM seen_urls ORDER BY id DESC LIMIT 15"
+    ).fetchall()
+    pushed = 0
+    for url, title, risk_hint in rows:
+        verdict = "ALERT" if "HIGH" in str(risk_hint or "").upper() else "MONITOR"
+        payload = {
+            "claim": str(title or "")[:240],
+            "verdict": verdict,
+            "summary": f"Autonomous Radar Detection ({risk_hint})",
+            "proof_url": str(url or "")[:500],
+            "ts": int(time.time()),
+        }
+        try:
+            req = urllib.request.Request(
+                f"{su}/rest/v1/ledger",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "apikey": sk,
+                    "Authorization": f"Bearer {sk}",
+                    "Content-Type": "application/json",
+                    "Prefer": "return=minimal",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=8):
+                pushed += 1
+        except Exception:
+            pass
+    print(f"[CloudSync] Synced {pushed} radar items directly to Supabase ledger (zero git push)!")
+
+_push_cloudsync_to_supabase(conn)
 conn.close()
-build_public_site()
-print("[CloudSync] Cross-Platform Radar + IFCN updated cleanly!")
+print("[CloudSync] Cross-Platform Radar updated cleanly without docs/index.html git push!")
 
 
 # Auto-inject RakshaNet Live Verifier Widget
