@@ -94,7 +94,7 @@ def _push_cloudsync_to_supabase(db_conn):
         print("[CloudSync] SUPABASE_URL/KEY not set; skipping remote ledger sync.")
         return
     rows = db_conn.execute(
-        "SELECT url, title, risk_hint FROM seen_urls ORDER BY id DESC LIMIT 15"
+        "SELECT url, title, risk_hint FROM seen_urls ORDER BY rowid DESC LIMIT 15"
     ).fetchall()
     pushed = 0
     for url, title, risk_hint in rows:
