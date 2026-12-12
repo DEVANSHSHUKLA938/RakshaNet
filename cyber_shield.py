@@ -580,7 +580,7 @@ def fetch_certin_advisories(limit: int = 8) -> list:
         )
         with urllib.request.urlopen(req, timeout=7) as r:
             html = r.read(400000).decode("utf-8", "ignore")
-        for href, title in re.findall(r'<a[^>]+href=["']([^"']*(?:CIVN|CIAD|advis|Advisory)[^"']*)["'][^>]*>(.*?)</a>', html, re.I | re.S):
+        for href, title in re.findall(r"""<a[^>]+href=["']([^"']*(?:CIVN|CIAD|advis|Advisory)[^"']*)["'][^>]*>(.*?)</a>""", html, re.I | re.S):
             clean_t = re.sub(r"<[^>]+>", " ", title)
             clean_t = re.sub(r"\s+", " ", clean_t).strip()
             if len(clean_t) < 12:
