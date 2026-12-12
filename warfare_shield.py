@@ -254,3 +254,126 @@ def fetch_autonomous_warfare_radar(limit: int = 8) -> list:
             pass
 
     return items[:limit]
+
+
+import math
+from collections import Counter
+
+FAULTLINE_TERMS = (
+    "boycott", "ban community", "civil war", "divide", "secede", "separatist",
+    "north vs south", "language war", "caste war", "religious riot", "fake video",
+)
+
+OFFICIAL_STATS_VAULT = {
+    "upi_npci": {
+        "triggers": ("upi", "npci", "gpay", "phonepe", "paytm", "upi tax", "upi fee", "upi charge", "upi ban"),
+        "fact_en": "NPCI & RBI have NOT imposed any general P2P UPI transaction tax for citizens; verify circular updates only at npci.org.in and rbi.org.in.",
+        "fact_hi": "NPCI aur RBI ne aam nagrikon ke liye UPI par koi naya tax ya charge nahi lagaya hai; sahi jankari ke liye sirf npci.org.in aur rbi.org.in dekhein.",
+        "source": "https://www.npci.org.in",
+    },
+    "rbi_banking": {
+        "triggers": ("rbi", "bank freeze", "bank collapse", "note ban", "500 note", "2000 note", "atm closed", "rupee crash"),
+        "fact_en": "Verify all currency, bank solvency, and KYC rules strictly via official RBI Press Releases (rbi.org.in) rather than WhatsApp forwards.",
+        "fact_hi": "Currency notes, bank rules ya KYC ki kisi bhi khabar par vishwas karne se pehle sirf RBI ki official website rbi.org.in check karein.",
+        "source": "https://www.rbi.org.in",
+    },
+    "imf_economy": {
+        "triggers": ("imf", "gdp", "recession", "india default", "economy collapse", "forex"),
+        "fact_en": "Cross-check macroeconomic forecasts and India GDP data directly on IMF Country Data (imf.org/en/Countries/IND) and Ministry of Finance.",
+        "fact_hi": "Bharat ki GDP aur economy ke sahi aankde sidha IMF (imf.org/en/Countries/IND) aur PIB Fact Check par dekhein.",
+        "source": "https://www.imf.org/en/Countries/IND",
+    },
+    "isro_space": {
+        "triggers": ("isro", "chandrayaan", "gaganyaan", "aditya", "satellite fail", "rocket crash"),
+        "fact_en": "Verify Indian space mission telemetry and official updates strictly via ISRO official portal (isro.gov.in).",
+        "fact_hi": "ISRO ke kisi bhi space mission ki sahi aur official jankari sirf isro.gov.in par check karein.",
+        "source": "https://www.isro.gov.in",
+    },
+}
+
+
+def _tfidf_cosine(a: str, b: str) -> float:
+    ta = re.findall(r"[a-z0-9]{3,}", (a or "").lower())
+    tb = re.findall(r"[a-z0-9]{3,}", (b or "").lower())
+    if not ta or not tb:
+        return 0.0
+    ca, cb = Counter(ta), Counter(tb)
+    vocab = set(ca) | set(cb)
+    dot = sum(ca[w] * cb[w] for w in vocab)
+    na = math.sqrt(sum(v * v for v in ca.values()))
+    nb = math.sqrt(sum(v * v for v in cb.values()))
+    return round(dot / (na * nb), 3) if (na and nb) else 0.0
+
+
+def detect_bot_cluster(messages: list) -> dict:
+    clean = [str(m).strip() for m in (messages or []) if len(str(m).strip()) >= 12]
+    if len(clean) < 2:
+        return {"coordinated": False, "similarity": 0.0, "faultline": False, "flags": []}
+    sims = []
+    for i in range(len(clean)):
+        for j in range(i + 1, len(clean)):
+            sims.append(_tfidf_cosine(clean[i], clean[j]))
+    max_sim = max(sims) if sims else 0.0
+    avg_sim = round(sum(sims) / len(sims), 3) if sims else 0.0
+    joined = " ".join(clean).lower()
+    fault_hits = [f for f in FAULTLINE_TERMS if f in joined]
+    flags = []
+    if max_sim >= 0.75:
+        flags.append(f"Coordinated TF-IDF copy-paste cluster detected (similarity={max_sim})")
+    if fault_hits:
+        flags.append(f"Faultline/wedge amplification keywords: {', '.join(fault_hits[:3])}")
+    return {
+        "coordinated": max_sim >= 0.75,
+        "similarity": max_sim,
+        "avg_similarity": avg_sim,
+        "faultline": bool(fault_hits),
+        "flags": flags,
+    }
+
+
+def check_economic_fud(text: str) -> dict:
+    tl = (text or "").lower()
+    for key, info in OFFICIAL_STATS_VAULT.items():
+        if any(t in tl for t in info["triggers"]):
+            return {
+                "matched": True,
+                "category": key,
+                "fact_en": info["fact_en"],
+                "fact_hi": info["fact_hi"],
+                "official_source": info["source"],
+            }
+    return {"matched": False, "category": "", "fact_en": "", "fact_hi": "", "official_source": "https://factcheck.pib.gov.in/"}
+
+
+def build_counter_kit(claim: str, fact: str = "", proof_url: str = "") -> dict:
+    fud = check_economic_fud(claim)
+    fact_en = fact or fud["fact_en"] or "No official confirmation found in PIB, RBI, or government portals; verify before forwarding."
+    fact_hi = fud["fact_hi"] or "Is daawe ki koi official pushti PIB ya sarkari portal par nahi mili hai; bina jaanche share na karein."
+    src = proof_url or fud["official_source"]
+    x_note = f"Context: This claim lacks official verification. Official source: {src} #FactCheck"[:275]
+    schema_ld = {
+        "@context": "https://schema.org",
+        "@type": "ClaimReview",
+        "url": "https://devanshshukla938.github.io/RakshaNet/",
+        "claimReviewed": (claim or "")[:200],
+        "author": {"@type": "Organization", "name": "RakshaNet India (Devansh Shukla)"},
+        "reviewRating": {"@type": "Rating", "ratingValue": "1", "bestRating": "5", "alternateName": "Unverified / Disputed"},
+        "itemReviewed": {"@type": "CreativeWork", "citation": src},
+    }
+    kit_text = (
+        f"=== RAKSHANET EN/HI COUNTER-KIT ===\n"
+        f"[EN Script] Claim: {claim[:120]}\nFact: {fact_en}\nSource: {src}\n\n"
+        f"[HI Script] Daawa: {claim[:120]}\nSach: {fact_hi}\n\n"
+        f"[X Community Note (<280c)]\n{x_note}\n\n"
+        f"[Zero-Engagement Policy]\nDo NOT quote-tweet, comment, or argue (that boosts the algorithm). "
+        f"Use platform 'Report Misinformation' & submit link to @rakshanet_devansh_bot or cybercrime.gov.in (1930)."
+    )
+    return {
+        "claim": claim,
+        "fact_en": fact_en,
+        "fact_hi": fact_hi,
+        "official_source": src,
+        "x_community_note": x_note,
+        "schema_jsonld": schema_ld,
+        "kit_text": kit_text,
+    }

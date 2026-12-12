@@ -1623,7 +1623,18 @@ async def warfare_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await msg.edit_text("[AUTONOMOUS INDIA NARRATIVE RADAR]\n\n" + "\n\n".join(lines)[:3800], disable_web_page_preview=True)
 
 app.add_handler(CommandHandler("certin", certin_cmd))
+
+async def counter_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    cl = " ".join(context.args).strip() if context.args else ""
+    if not cl:
+        await update.message.reply_text("Usage: /counter <viral-claim-or-UPI-FUD>\nGenerates EN/HI Counter-Script, Official RBI/NPCI/IMF/ISRO Vault link, X Community Note & Zero-Engagement Report Kit.")
+        return
+    from warfare_shield import build_counter_kit
+    kit = await asyncio.to_thread(build_counter_kit, cl)
+    await update.message.reply_text(kit["kit_text"][:3900], disable_web_page_preview=True)
+
 app.add_handler(CommandHandler("warfare", warfare_cmd))
+app.add_handler(CommandHandler("counter", counter_cmd))
 app.add_handler(CallbackQueryHandler(button_tap))
 import threading as _wt
 _wt.Thread(target=_watchlist_loop, daemon=True).start()
@@ -1644,6 +1655,31 @@ if os.environ.get("PORT"):
             self.wfile.write(data)
         def do_GET(self):
             import json as _jh, os as _oh, urllib.parse as _up
+            if self.path.startswith("/api/counter"):
+                import json as _jc2, urllib.parse as _upc
+                from warfare_shield import build_counter_kit
+                qs = _upc.parse_qs(_upc.urlparse(self.path).query)
+                cl = (qs.get("claim", ["Unverified viral claim"])[0] or "")[:240]
+                body = _jc2.dumps(build_counter_kit(cl)).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path.startswith("/api/schema.json"):
+                import json as _js
+                from warfare_shield import build_counter_kit
+                schema = build_counter_kit("Verified India Cyber & Fact-Check Index")["schema_jsonld"]
+                body = _js.dumps(schema).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/ld+json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path.startswith("/api/warfare"):
                 import json as _jw
                 from warfare_shield import fetch_autonomous_warfare_radar
