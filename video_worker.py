@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from PIL import Image, ImageDraw, ImageFont
 
-SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
 YT_CLIENT_ID = os.environ.get("YT_CLIENT_ID", "").strip()
 YT_CLIENT_SECRET = os.environ.get("YT_CLIENT_SECRET", "").strip()
@@ -34,9 +34,13 @@ def _sb_request(path, method="GET", body=None, extra_headers=None):
         headers=_sb_headers(extra_headers),
         method=method,
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        raw = resp.read().decode("utf-8")
-        return json.loads(raw) if raw else None
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = resp.read().decode("utf-8")
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as he:
+        err_body = he.read().decode("utf-8", errors="ignore")
+        raise RuntimeError(f"Supabase HTTP {he.code} on {path}: {err_body}") from he
 
 
 def _today_completed_count():

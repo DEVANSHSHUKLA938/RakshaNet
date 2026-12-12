@@ -1289,7 +1289,7 @@ def upload_yt_short(claim, fact, purl):
 #
 def _enqueue_supabase_job(job_type, payload):
     import os, json, urllib.request
-    su = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    su = os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
     sk = os.environ.get("SUPABASE_KEY", "").strip()
     if not su or not sk:
         return False
