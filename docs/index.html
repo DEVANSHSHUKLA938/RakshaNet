@@ -47,6 +47,8 @@
 </style><script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Organization","name":"RakshaNet India","url":"https://devanshshukla938.github.io/RakshaNet/","founder":{"@type":"Person","name":"Devansh Shukla"},"description":"24x7 Autonomous Cyber-Fraud, Forensics & Fact-Check Shield for India. Cyber Helpline: 1930."}
 </script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
 </head>
 <body>
 <div class="top-strip"><div class="top-in">
@@ -717,4 +719,5 @@ html body #rn-fb-modal button:last-of-type{background:#c8102e!important;color:#f
 let cur='all';
 function setType(t,el){cur=t;document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));el.classList.add('active');filterItems();}
 function filterItems(){const q=document.getElementById('q').value.toLowerCase();document.querySelectorAll('.story').forEach(c=>{const okT=(cur==='all'||c.dataset.type===cur);const okQ=c.innerText.toLowerCase().includes(q);c.style.display=(okT&&okQ)?'block':'none';});}
-</script></body></html>
+</script><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}</script>
+</body></html>

@@ -1,0 +1,16 @@
+{
+  "name": "RakshaNet India — Citizen Cyber Shield",
+  "short_name": "RakshaNet",
+  "start_url": "/RakshaNet/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
+  "description": "24x7 Autonomous Cyber-Fraud, Forensics & Fact-Check Shield for India by Devansh Shukla.",
+  "icons": [
+    {
+      "src": "https://rakshanet-8ldu.onrender.com/api/ig-card.png?v=SHIELD&t=RakshaNet+India",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

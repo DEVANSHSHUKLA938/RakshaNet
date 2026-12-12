@@ -1696,7 +1696,18 @@ async def voice_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 app.add_handler(CommandHandler("counter", counter_cmd))
 app.add_handler(CommandHandler("hygiene", hygiene_cmd))
+
+async def dns_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "[1-Minute Phone Private DNS Shield — ₹0]\n"
+        "1. Phone Settings -> Network & internet -> Private DNS\n"
+        "2. Select 'Private DNS provider hostname'\n"
+        "3. Enter: security.cloudflare-dns.com (or dns.quad9.net) -> Save!\n"
+        "Full Guide: https://devanshshukla938.github.io/RakshaNet/dns-shield.html"
+    )
+
 app.add_handler(CommandHandler("panic", panic_cmd))
+app.add_handler(CommandHandler("dns", dns_cmd))
 app.add_handler(CommandHandler("voice", voice_cmd))
 app.add_handler(CallbackQueryHandler(button_tap))
 import threading as _wt
