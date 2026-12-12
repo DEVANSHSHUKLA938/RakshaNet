@@ -53,7 +53,39 @@ export default {
       }
     }
 
-    // 2. Proxy remaining endpoints (/api/stats, /api/feedback, /verify, /) to Render
+      // 1b. Serve Edge Blocklist directly from Supabase ledger (60s India Edge Cache)
+  if (url.pathname === "/api/blocklist") {
+    const cache = caches.default;
+    const cacheKey = new Request(url.toString(), { method: "GET" });
+    let cached = await cache.match(cacheKey);
+    if (cached) return cached;
+    const sbUrl = (env.SUPABASE_URL || "").replace(/\/+$/, "");
+    const sbKey = env.SUPABASE_KEY || "";
+    if (!sbUrl || !sbKey) {
+      return new Response(JSON.stringify({ count: 0, entries: [] }), { status: 200, headers: corsHeaders({ "Content-Type": "application/json" }) });
+    }
+    try {
+      const sbRes = await fetch(`${sbUrl}/rest/v1/ledger?verdict=eq.CYBER%20THREAT&select=verdict,summary,proof_url,ts&order=ts.desc&limit=100`, {
+        headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` },
+      });
+      const rows = sbRes.ok ? await sbRes.json() : [];
+      const payload = JSON.stringify({ updated_at: Math.floor(Date.now() / 1000), count: rows.length, entries: rows });
+      const res = new Response(payload, {
+        status: 200,
+        headers: corsHeaders({
+          "Content-Type": "application/json",
+          "Cache-Control": "public, max-age=60, s-maxage=60",
+          "X-RakshaNet-Edge": "Blocklist-Cached",
+        }),
+      });
+      ctx.waitUntil(cache.put(cacheKey, res.clone()));
+      return res;
+    } catch (_) {
+      return new Response(JSON.stringify({ count: 0, entries: [] }), { status: 200, headers: corsHeaders({ "Content-Type": "application/json" }) });
+    }
+  }
+
+// 2. Proxy remaining endpoints (/api/stats, /api/feedback, /verify, /) to Render
     const targetUrl = `${RENDER_ORIGIN}${url.pathname}${url.search}`;
     const proxyReq = new Request(targetUrl, {
       method: request.method,

@@ -744,8 +744,11 @@ def ai_reason(claim, heads, fb, tech_flags=None):
     return f"[UNCONFIRMED] {fb} (Case: {case_id} | {ist_now})"
 
 async def handle_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not update.message:
+        return
     uid = update.effective_user.id if update.effective_user else 0
-    if _rate_limit_hit(uid):
+    is_group = bool(update.effective_chat and update.effective_chat.type in ("group", "supergroup"))
+    if not is_group and _rate_limit_hit(uid):
         await update.message.reply_text("Too many requests at once — please wait 10 seconds.")
         return
     ap_ref = context.user_data.pop("awaiting_proof", None)
@@ -757,11 +760,28 @@ async def handle_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     cyber_alert = _scan_cyber_url(txt)
     if cyber_alert:
+        if is_group:
+            try: await update.message.delete()
+            except Exception: pass
+            try:
+                from cyber_shield import sync_blocklist_entry
+                await asyncio.to_thread(sync_blocklist_entry, txt[:100], cyber_alert[:100], "GROUP-URL")
+            except Exception: pass
+            await context.bot.send_message(
+                chat_id=update.effective_chat.id,
+                text=f"[GROUP AUTO-GUARD] Dangerous/phishing link blocked & removed!\n\n{cyber_alert}",
+            )
+            return
         card = make_fact_card(txt[:180], cyber_alert)
-        _cache_set(txt, fact, purl, card)
+        _cache_set(txt, cyber_alert, purl, card)
         _cleanup_ram()
         await update.message.reply_photo(photo=open(card, "rb"), caption=cyber_alert)
         return
+    if is_group:
+        bot_uname = (context.bot.username or "").lower()
+        is_reply_to_bot = bool(update.message.reply_to_message and update.message.reply_to_message.from_user and update.message.reply_to_message.from_user.id == context.bot.id)
+        if not (is_reply_to_bot or (bot_uname and f"@{bot_uname}" in txt.lower())):
+            return
     if not txt.startswith("http"):
         await update.message.reply_text("[Narrative] Investigating authentic sources & data...")
         try:
@@ -1490,6 +1510,14 @@ async def handle_document(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Findings:\n{flag_txt}{c2_txt}\n\n"
             f"Never install APK files from WhatsApp/SMS links. Report cyber fraud at cybercrime.gov.in or call 1930."
         )
+        if update.effective_chat and update.effective_chat.type in ("group", "supergroup") and risk >= 60:
+            try: await update.message.delete()
+            except Exception: pass
+            try:
+                from cyber_shield import sync_blocklist_entry
+                await asyncio.to_thread(sync_blocklist_entry, digest[:32], fname, "GROUP-APK")
+            except Exception: pass
+            msg = "[GROUP AUTO-GUARD] Malicious APK removed from group!\n\n" + msg
         await status.edit_text(msg[:3900])
     except Exception as _e:
         await status.edit_text(f"APK scan error: {_e}")
@@ -1516,7 +1544,17 @@ async def ctradar_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await msg.edit_text(f"[CT-Radar] Temporary crt.sh timeout: {_e}")
 
 app.add_handler(MessageHandler(filters.Document.ALL, handle_document))
+
+async def guard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "[RakshaNet Group Auto-Guard]\n"
+        "1. Add @rakshanet_devansh_bot to any Telegram Group.\n"
+        "2. Make it Admin with 'Delete Messages' permission.\n"
+        "3. It stays 100% silent on normal chat, and instantly auto-deletes phishing URLs & Trojan APKs + syncs them to RakshaNet Edge Blocklist."
+    )
+
 app.add_handler(CommandHandler("ctradar", ctradar_cmd))
+app.add_handler(CommandHandler("guard", guard_cmd))
 app.add_handler(CallbackQueryHandler(button_tap))
 import threading as _wt
 _wt.Thread(target=_watchlist_loop, daemon=True).start()
