@@ -1478,6 +1478,45 @@ if os.environ.get("PORT"):
             self.wfile.write(data)
         def do_GET(self):
             import json as _jh, os as _oh, urllib.parse as _up
+            if self.path.startswith("/api/ig-card.png"):
+                import io, os, textwrap, urllib.parse as _up
+                from PIL import Image, ImageDraw, ImageFont
+                qs = _up.parse_qs(_up.urlparse(self.path).query)
+                verdict = (qs.get("v", ["FACT-CHECK"])[0] or "FACT-CHECK").upper()[:24]
+                claim = (qs.get("t", ["Verified Cyber & Fact Alert by RakshaNet India"])[0] or "")[:160]
+                img = Image.new("RGB", (1080, 1080), "#FFFFFF")
+                draw = ImageDraw.Draw(img)
+                def _f(sz):
+                    for p in ("fonts/NotoSans-Bold.ttf", "fonts/Inter-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/System/Library/Fonts/Helvetica.ttc"):
+                        if os.path.exists(p):
+                            try: return ImageFont.truetype(p, sz)
+                            except Exception: pass
+                    return ImageFont.load_default()
+                f_brand, f_pill, f_body, f_foot = _f(38), _f(42), _f(54), _f(30)
+                is_danger = any(k in verdict for k in ("FAKE", "CYBER", "SCAM", "THREAT"))
+                pill_bg = "#FEE2E2" if is_danger else ("#FEF3C7" if "MISLEAD" in verdict else "#DCFCE7")
+                pill_fg = "#991B1B" if is_danger else ("#92400E" if "MISLEAD" in verdict else "#166534")
+                draw.rectangle([0, 0, 1080, 18], fill=pill_fg)
+                draw.text((72, 64), "RAKSHANET INDIA  •  VERIFIED DISPATCH", fill="#0F172A", font=f_brand)
+                draw.rounded_rectangle([72, 148, 520, 224], radius=16, fill=pill_bg)
+                draw.text((98, 164), verdict, fill=pill_fg, font=f_pill)
+                y = 290
+                for ln in textwrap.wrap(claim, width=25)[:7]:
+                    draw.text((72, y), ln, fill="#0F172A", font=f_body)
+                    y += 78
+                draw.rectangle([72, 920, 1008, 924], fill="#E2E8F0")
+                draw.text((72, 956), "Cyber Helpline: 1930   |   Portal: RakshaNet India", fill="#475569", font=f_foot)
+                draw.text((72, 1002), "Solo Citizen Shield by Devansh Shukla", fill="#64748B", font=f_foot)
+                buf = io.BytesIO()
+                img.save(buf, format="PNG")
+                data = buf.getvalue()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if self.path.startswith("/api/feedback"):
                 return self._send_json(_handle_feedback(_up.parse_qs(_up.urlparse(self.path).query)))
             if self.path.startswith("/api/stats"):
@@ -1603,6 +1642,10 @@ async def _rn_run_surveillance_cycle():
                 if _RN_VID_COUNT["n"] < 5: asyncio.create_task(_rn_auto_counter_video(v, raw_h, str(res or raw_h)[:260], src, proof))
                 else: _rn_queue_video(v, raw_h, str(res or raw_h)[:260], src, proof)
             await asyncio.to_thread(_rn_post_x, f"[{v}] {raw_h[:150]}\n\nProof: {proof}\nPortal: https://devanshshukla938.github.io/RakshaNet/ #RakshaNetIndia #FactCheck")
+            import urllib.parse as _up_ig
+            _ig_card = f"https://rakshanet-8ldu.onrender.com/api/ig-card.png?v={_up_ig.quote(str(v))}&t={_up_ig.quote(str(raw_h[:130]))}"
+            await asyncio.to_thread(_rn_post_instagram, f"[{v}] {raw_h[:200]}\n\nProof: {proof}\nCyber Helpline: 1930 #RakshaNetIndia #FactCheck", _ig_card)
+            await asyncio.to_thread(_rn_post_facebook, f"[{v}] {raw_h[:220]}\n\nProof: {proof}", proof, _ig_card)
             if tok:
                 import html as _ht
                 _b = str(res or title).strip()
@@ -1660,24 +1703,61 @@ def _rn_post_x(text):
         return ""
 
 def _rn_post_instagram(caption, media_url="", is_reel=False):
-    import json, os, urllib.parse, urllib.request
-    ig_id, ig_tok = os.getenv("IG_USER_ID",""), os.getenv("IG_ACCESS_TOKEN","")
+    import json, os, time, urllib.error, urllib.parse, urllib.request
+    ig_id = os.getenv("IG_USER_ID", "").strip()
+    ig_tok = (os.getenv("IG_ACCESS_TOKEN", "") or os.getenv("META_ACCESS_TOKEN", "")).strip()
     if not (ig_id and ig_tok and media_url): return ""
     try:
         p = {"caption": (caption + _rn_cross_footer("ig"))[:2100], "access_token": ig_tok}
         if is_reel: p.update({"media_type": "REELS", "video_url": media_url})
         else: p.update({"image_url": media_url})
-        c_req = urllib.request.Request(f"https://graph.facebook.com/v20.0/{ig_id}/media", data=urllib.parse.urlencode(p).encode(), method="POST")
-        cid = json.loads(urllib.request.urlopen(c_req, timeout=15).read().decode()).get("id", "")
+        c_req = urllib.request.Request(f"https://graph.facebook.com/v21.0/{ig_id}/media", data=urllib.parse.urlencode(p).encode(), method="POST")
+        cid = json.loads(urllib.request.urlopen(c_req, timeout=20).read().decode()).get("id", "")
         if not cid: return ""
-        p_req = urllib.request.Request(f"https://graph.facebook.com/v20.0/{ig_id}/media_publish", data=urllib.parse.urlencode({"creation_id": cid, "access_token": ig_tok}).encode(), method="POST")
-        pid = json.loads(urllib.request.urlopen(p_req, timeout=15).read().decode()).get("id", "")
+        for _ in range(12 if is_reel else 4):
+            st_url = f"https://graph.facebook.com/v21.0/{cid}?fields=status_code&access_token={urllib.parse.quote(ig_tok)}"
+            st = json.loads(urllib.request.urlopen(st_url, timeout=15).read().decode()).get("status_code", "")
+            if st == "FINISHED": break
+            if st == "ERROR":
+                print(f"[PHASE 4 IG ERR] Container {cid} status=ERROR", flush=True)
+                return ""
+            time.sleep(3 if is_reel else 1)
+        p_req = urllib.request.Request(f"https://graph.facebook.com/v21.0/{ig_id}/media_publish", data=urllib.parse.urlencode({"creation_id": cid, "access_token": ig_tok}).encode(), method="POST")
+        pid = json.loads(urllib.request.urlopen(p_req, timeout=20).read().decode()).get("id", "")
         if pid: print(f"[PHASE 4] Instagram Post LIVE: ID {pid}", flush=True)
         return f"https://www.instagram.com/p/{pid}/" if pid else ""
+    except urllib.error.HTTPError as _e:
+        print("[PHASE 4 IG HTTP ERR]", _e.code, _e.read().decode("utf-8", "ignore")[:300], flush=True)
+        return ""
     except Exception as _e:
         print("[PHASE 4 IG ERR]", _e, flush=True)
         return ""
-# === /PHASE 4 ===
+
+def _rn_post_facebook(message, link="", image_url=""):
+    import json, os, urllib.error, urllib.parse, urllib.request
+    fb_id = os.getenv("FB_PAGE_ID", "").strip()
+    fb_tok = (os.getenv("FB_ACCESS_TOKEN", "") or os.getenv("META_ACCESS_TOKEN", "")).strip()
+    if not (fb_id and fb_tok): return ""
+    try:
+        full_msg = (message + _rn_cross_footer("fb"))[:4000]
+        if image_url:
+            ep = f"https://graph.facebook.com/v21.0/{fb_id}/photos"
+            payload = {"url": image_url, "caption": full_msg, "access_token": fb_tok}
+        else:
+            ep = f"https://graph.facebook.com/v21.0/{fb_id}/feed"
+            payload = {"message": full_msg, "access_token": fb_tok}
+            if link: payload["link"] = link
+        req = urllib.request.Request(ep, data=urllib.parse.urlencode(payload).encode(), method="POST")
+        res = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+        pid = res.get("post_id") or res.get("id", "")
+        if pid: print(f"[PHASE 4] Facebook Post LIVE: ID {pid}", flush=True)
+        return pid
+    except urllib.error.HTTPError as _e:
+        print("[PHASE 4 FB HTTP ERR]", _e.code, _e.read().decode("utf-8", "ignore")[:300], flush=True)
+        return ""
+    except Exception as _e:
+        print("[PHASE 4 FB ERR]", _e, flush=True)
+        return ""
 
 # === PHASE 3: AUTONOMOUS COUNTER-VIDEO + 5-MIN ADMIN SAFETY PREVIEW ===
 _RN_VID_COUNT = {"day": "", "n": 0}
