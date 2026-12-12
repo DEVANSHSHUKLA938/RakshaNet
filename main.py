@@ -1554,7 +1554,21 @@ async def guard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 app.add_handler(CommandHandler("ctradar", ctradar_cmd))
+
+async def takedown_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    tgt = " ".join(context.args).strip() if context.args else ""
+    if not tgt:
+        await update.message.reply_text("Usage: /takedown <suspicious-url-or-domain>\nGenerates SHA-256 Evidence Vault ID + 1-Click 1930 / I4C / CERT-In / IT Rules 2021 Takedown Packet.")
+        return
+    from cyber_shield import build_takedown_packet, scan_url_3layer
+    sc = await asyncio.to_thread(scan_url_3layer, tgt if tgt.startswith("http") else f"https://{tgt}", False, False)
+    rk = 85 if sc else 55
+    inds = [sc] if sc else ["Citizen-submitted suspicious target"]
+    pkt = await asyncio.to_thread(build_takedown_packet, tgt, "URL", rk, inds)
+    await update.message.reply_text(pkt["packet"][:3900])
+
 app.add_handler(CommandHandler("guard", guard_cmd))
+app.add_handler(CommandHandler("takedown", takedown_cmd))
 app.add_handler(CallbackQueryHandler(button_tap))
 import threading as _wt
 _wt.Thread(target=_watchlist_loop, daemon=True).start()
@@ -1575,6 +1589,27 @@ if os.environ.get("PORT"):
             self.wfile.write(data)
         def do_GET(self):
             import json as _jh, os as _oh, urllib.parse as _up
+            if self.path.startswith("/api/takedown"):
+                import json as _jt, urllib.parse as _upt
+                from cyber_shield import build_takedown_packet, scan_url_3layer
+                qs = _upt.parse_qs(_upt.urlparse(self.path).query)
+                tgt = (qs.get("target", [""])[0] or "").strip()
+                if not tgt:
+                    body = _jt.dumps({"error": "Missing ?target= parameter"}).encode("utf-8")
+                    self.send_response(400)
+                else:
+                    _sc = scan_url_3layer(tgt if tgt.startswith("http") else f"https://{tgt}", use_feeds=False, use_rdap=False)
+                    _rk = 85 if _sc else 55
+                    _inds = [_sc] if _sc else ["Manual citizen takedown/review request"]
+                    pkt = build_takedown_packet(tgt, "URL", _rk, _inds)
+                    body = _jt.dumps(pkt).encode("utf-8")
+                    self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path.startswith("/api/ig-card.png"):
                 import io, os, textwrap, urllib.parse as _up
                 from PIL import Image, ImageDraw, ImageFont

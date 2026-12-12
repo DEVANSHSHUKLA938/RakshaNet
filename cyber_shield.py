@@ -467,3 +467,85 @@ def sync_blocklist_entry(target: str, reason: str, kind: str = "URL"):
         return True
     except Exception:
         return False
+
+
+def risk_gate(score: int) -> str:
+    s = max(0, min(100, int(score)))
+    if s >= 70:
+        return "HIGH RISK"
+    if s >= 40:
+        return "CAUTION / UNVERIFIED"
+    return "LOW RISK"
+
+
+def _ensure_evidence_table():
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS evidence_vault "
+            "(evidence_id TEXT PRIMARY KEY, target TEXT, kind TEXT, risk INT, tier TEXT, indicators TEXT, sha256 TEXT, ts INT)"
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+
+def record_evidence(target: str, kind: str, risk: int, indicators: list) -> dict:
+    _ensure_evidence_table()
+    now = int(time.time())
+    tier = risk_gate(risk)
+    ind_str = " | ".join(indicators[:6]) if indicators else "Technical anomaly"
+    raw = f"{target}|{kind}|{risk}|{ind_str}|{now}"
+    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    ev_id = digest[:12].upper()
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        conn.execute(
+            "INSERT OR REPLACE INTO evidence_vault (evidence_id, target, kind, risk, tier, indicators, sha256, ts) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (ev_id, target[:300], kind[:20], int(risk), tier, ind_str[:600], digest, now),
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+    return {"evidence_id": ev_id, "sha256": digest, "tier": tier, "ts": now, "indicators": ind_str}
+
+
+def build_takedown_packet(target: str, kind: str = "URL", risk: int = 85, indicators: list = None) -> dict:
+    inds = indicators or []
+    ev = record_evidence(target, kind, risk, inds)
+    ist_dt = datetime.fromtimestamp(ev["ts"], timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    packet_text = (
+        f"=== RAKSHANET INDIA — CYBER INCIDENT & TAKEDOWN PACKET ===\n"
+        f"Evidence ID : RN-{ev['evidence_id']}\n"
+        f"SHA-256     : {ev['sha256']}\n"
+        f"Timestamp   : {ist_dt}\n"
+        f"Target      : {target}\n"
+        f"Risk Score  : {risk}/100 ({ev['tier']})\n"
+        f"Indicators  : {ev['indicators']}\n\n"
+        f"--- 1) I4C / NATIONAL CYBER CRIME PORTAL (1930) ---\n"
+        f"Portal: https://cybercrime.gov.in | Helpline: 1930\n"
+        f"Summary: Suspected impersonation/phishing or malicious asset '{target}' flagged with technical indicators ({ev['indicators']}). Requesting urgent blocking & citizen protection.\n\n"
+        f"--- 2) CERT-In INCIDENT REPORT ---\n"
+        f"Email: incident@cert-in.org.in | Web: https://www.cert-in.org.in\n"
+        f"Subject: [Phishing/Malware Indicator] {target[:80]} (Evidence RN-{ev['evidence_id']})\n\n"
+        f"--- 3) IT RULES 2021 INTERMEDIARY / REGISTRAR ABUSE NOTICE ---\n"
+        f"Notice under Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 (Rule 3(1)(b)): "
+        f"Target '{target}' exhibits high-risk indicators ({ev['indicators']}). Evidence SHA-256: {ev['sha256']}. Requesting expedited review & takedown.\n"
+        f"Note: Automated technical risk assessment by RakshaNet India (Devansh Shukla)."
+    )
+    return {
+        "evidence_id": f"RN-{ev['evidence_id']}",
+        "sha256": ev["sha256"],
+        "risk": int(risk),
+        "tier": ev["tier"],
+        "target": target,
+        "packet": packet_text,
+        "portals": {
+            "i4c": "https://cybercrime.gov.in",
+            "helpline": "1930",
+            "cert_in": "https://www.cert-in.org.in",
+        },
+    }
