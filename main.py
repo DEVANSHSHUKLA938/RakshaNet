@@ -1,3 +1,4 @@
+import asyncio
 import json
 import types
 import os
@@ -2411,9 +2412,9 @@ async def _rn_auto_counter_video(verdict, title, summary, src, proof):
 async def _rn_auto_counter_video_inner(verdict, title, summary, src, proof):
     global _RN_CANCEL_NEXT
     today = datetime.date.today().isoformat()
-    if _RN_VID_COUNT["day"] != today:
+    if _RN_VID_COUNT.get("day") != today:
         _RN_VID_COUNT["day"], _RN_VID_COUNT["n"] = today, 0
-    if _RN_VID_COUNT["n"] >= 3:
+    if _RN_VID_COUNT.get("n", 0) >= 3:
         return ""
     if "build_pro_short" not in globals() or "upload_to_youtube" not in globals():
         return ""
