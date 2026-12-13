@@ -70,15 +70,18 @@ def scan_brand_impersonation(brand_name: str, official_domain: str = "") -> dict
         f"{b}-official.com", f"{b}-fees.com", f"{b}-admission.com",
         f"{b}-scholarship.xyz", f"{b}-pay.in", f"{b}support.xyz",
     ]
-    for dom in perms:
-        if off and (dom == off or dom.endswith("." + off)):
-            continue
+    from concurrent.futures import ThreadPoolExecutor as _TPE
+    def _resolve_perm(_d):
         try:
-            ip = socket.gethostbyname(dom)
-            if ip:
-                live_lookalikes.append({"domain": dom, "ip": ip, "source": "Active DNS Permutation"})
+            _ip = socket.gethostbyname(_d)
+            return {"domain": _d, "ip": _ip, "source": "Active DNS Permutation"} if _ip else None
         except Exception:
-            pass
+            return None
+    _targets = [d for d in perms if not (off and (d == off or d.endswith("." + off)))]
+    with _TPE(max_workers=6) as _pool:
+        for _hit in _pool.map(_resolve_perm, _targets):
+            if _hit:
+                live_lookalikes.append(_hit)
 
     # 2) crt.sh SSL certificate lookalike check
     try:

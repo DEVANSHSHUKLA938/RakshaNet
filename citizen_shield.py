@@ -35,6 +35,9 @@ def _ssl_days_left(dom: str):
 
 
 def audit_smb_website(domain_or_url: str) -> dict:
+    from cyber_shield import is_safe_public_host as _is_pub
+    if not _is_pub(domain):
+        return {"domain": domain, "score": 0, "grade": "BLOCKED", "issues": ["Private/internal host blocked (SSRF protection)"]}
     dom = (domain_or_url or "").strip().lower().replace("https://", "").replace("http://", "").split("/")[0].split(":")[0]
     if not dom or "." not in dom:
         return {"error": "Invalid domain"}

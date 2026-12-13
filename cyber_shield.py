@@ -1,3 +1,30 @@
+import ipaddress as _rn_ip
+import socket as _rn_sock
+import urllib.parse as _rn_up
+
+
+def is_safe_public_host(host_or_url: str) -> bool:
+    raw = (host_or_url or "").strip().lower()
+    if not raw:
+        return False
+    if "://" in raw:
+        host = (_rn_up.urlparse(raw).hostname or "").strip().lower()
+    else:
+        host = raw.split("/")[0].split(":")[0].strip().lower()
+    if not host or host in ("localhost", "localhost.localdomain") or host.endswith((".local", ".internal")):
+        return False
+    try:
+        ip_lit = _rn_ip.ip_address(host)
+        return not (ip_lit.is_private or ip_lit.is_loopback or ip_lit.is_link_local or ip_lit.is_multicast or ip_lit.is_reserved)
+    except ValueError:
+        pass
+    try:
+        ip = _rn_ip.ip_address(_rn_sock.gethostbyname(host))
+        return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved)
+    except Exception:
+        return True  # Non-resolving public-looking domain still needs phishing heuristic scan
+
+
 import difflib
 import hashlib
 import json
@@ -230,6 +257,8 @@ def _ai_fallback_url_verdict(url: str, dom: str, clues: list) -> str:
 
 
 def scan_url_3layer(u: str, use_feeds: bool = True, use_rdap: bool = True) -> str:
+    if not is_safe_public_host(u):
+        return "[CYBER THREAT] Blocked private/internal network target (SSRF protection). Verify only public domains and report at cybercrime.gov.in (1930)."
     if not u or not u.startswith(("http://", "https://")):
         return ""
     cached = _get_cached(u.lower())
