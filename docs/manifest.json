@@ -1,16 +1,32 @@
 {
-  "name": "RakshaNet India — Citizen Cyber Shield",
+  "id": "/RakshaNet/",
+  "name": "RakshaNet India",
   "short_name": "RakshaNet",
+  "description": "24x7 AI Fact-Check, Cyber-Fraud & Narrative Defense Shield by Devansh Shukla",
   "start_url": "/RakshaNet/",
+  "scope": "/RakshaNet/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#0f172a",
-  "description": "24x7 Autonomous Cyber-Fraud, Forensics & Fact-Check Shield for India by Devansh Shukla.",
+  "orientation": "portrait",
+  "background_color": "#0d1112",
+  "theme_color": "#0d1112",
   "icons": [
     {
-      "src": "https://rakshanet-8ldu.onrender.com/api/ig-card.png?v=SHIELD&t=RakshaNet+India",
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
