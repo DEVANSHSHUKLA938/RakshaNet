@@ -1006,21 +1006,9 @@ async function rnRunTool() {
   }
 
   convertNode(document.body);
-  const obs = new MutationObserver(function (muts) {
-    for (const m of muts) {
-      if (m.type === "characterData" && m.target) {
-        convertNode(m.target.parentNode || document.body);
-      } else if (m.addedNodes && m.addedNodes.length) {
-        m.addedNodes.forEach(function (n) {
-          if (n.nodeType === 1) convertNode(n);
-          else if (n.nodeType === 3 && n.nodeValue && n.nodeValue.indexOf("UTC") !== -1) {
-            n.nodeValue = toIST(n.nodeValue);
-          }
-        });
-      }
-    }
-  });
+  const obs = new MutationObserver(function () { convertNode(document.body); });
   obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  setInterval(function () { convertNode(document.body); }, 1500);
 })();
 </script>
 </body></html>

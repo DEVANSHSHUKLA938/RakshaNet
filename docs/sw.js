@@ -1,4 +1,4 @@
-const CACHE_NAME = "rakshanet-pwa-v2";
+const CACHE_NAME = "rn-ist-1797192607";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(["./", "./dns-shield.html", "./privacy.html"])));
 });
