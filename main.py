@@ -2275,7 +2275,12 @@ async def _rn_run_surveillance_cycle():
                 if not _rn_cyc_vid_queued and _RN_VID_COUNT["n"] < 5:
                     _rn_cyc_vid_queued = True
                     asyncio.create_task(_rn_auto_counter_video(v, raw_h, str(res or raw_h)[:260], src, proof))
-                else: _rn_queue_video(v, raw_h, str(res or raw_h)[:260], src, proof)
+                else:
+                    if os.environ.get("OFFLOAD_YT_TO_GH", "1").strip() == "1" and "_enqueue_supabase_job" in globals():
+                        _enqueue_supabase_job("youtube_short", {"claim": f"[{v}] {raw_h[:180]}", "fact": str(res or raw_h)[:900], "purl": str(proof)[:400]})
+                        print(f"[AUTO-QUEUE -> SUPABASE] Saved permanently: {raw_h[:60]}", flush=True)
+                    else:
+                        _rn_queue_video(v, raw_h, str(res or raw_h)[:260], src, proof)
             await asyncio.to_thread(_rn_post_x, f"[{v}] {raw_h[:150]}\n\nProof: {proof}\nPortal: https://devanshshukla938.github.io/RakshaNet/ #RakshaNetIndia #FactCheck")
             import urllib.parse as _up_ig
             _ig_card = f"https://rakshanet-8ldu.onrender.com/api/ig-card.png?v={_up_ig.quote(str(v))}&t={_up_ig.quote(str(raw_h[:130]))}"
