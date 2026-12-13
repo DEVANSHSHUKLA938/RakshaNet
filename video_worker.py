@@ -6,6 +6,7 @@ import subprocess
 import textwrap
 import urllib.parse
 import urllib.request
+import urllib.error
 from PIL import Image, ImageDraw, ImageFont
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
@@ -238,6 +239,13 @@ def main():
             _mark_job(job_id, "completed")
             print(f"[WORKER] Job {job_id} completed -> https://youtube.com/shorts/{yt_id}", flush=True)
             processed += 1
+        except urllib.error.HTTPError as he:
+            err_body = ""
+            try: err_body = he.read().decode("utf-8", "ignore")[:500]
+            except Exception: pass
+            msg = f"HTTP {he.code} {he.reason}: {err_body}"
+            _mark_job(job_id, "failed", msg)
+            print(f"[WORKER] Job {job_id} failed: {msg}", flush=True)
         except Exception as exc:
             _mark_job(job_id, "failed", str(exc))
             print(f"[WORKER] Job {job_id} failed: {exc}", flush=True)
