@@ -2067,15 +2067,15 @@ if os.environ.get("PORT"):
                 self.wfile.write(body)
                 return
             if self.path.startswith("/api/pipeline-status"):
-                import json as _js
+                import json as _js, os as _os
                 st_payload = {
-                    "yt_ready": bool(os.environ.get("YT_CLIENT_ID") and os.environ.get("YT_CLIENT_SECRET") and os.environ.get("YT_REFRESH_TOKEN")),
-                    "x_ready": bool(os.environ.get("X_API_KEY") and os.environ.get("X_ACCESS_TOKEN")),
-                    "ig_ready": bool(os.environ.get("IG_USER_ID") and (os.environ.get("IG_ACCESS_TOKEN") or os.environ.get("META_ACCESS_TOKEN"))),
-                    "fb_ready": bool(os.environ.get("FB_PAGE_ID") and (os.environ.get("FB_ACCESS_TOKEN") or os.environ.get("META_ACCESS_TOKEN"))),
-                    "tg_ready": bool(os.environ.get("BOT_TOKEN") or os.environ.get("TELEGRAM_BOT_TOKEN")),
-                    "groq_ready": bool(os.environ.get("GROQ_API_KEY")),
-                    "supabase_write_ready": bool(os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY")),
+                    "yt_ready": bool(_os.environ.get("YT_CLIENT_ID") and _os.environ.get("YT_CLIENT_SECRET") and _os.environ.get("YT_REFRESH_TOKEN")),
+                    "x_ready": bool(_os.environ.get("X_API_KEY") and _os.environ.get("X_ACCESS_TOKEN")),
+                    "ig_ready": bool(_os.environ.get("IG_USER_ID") and (_os.environ.get("IG_ACCESS_TOKEN") or _os.environ.get("META_ACCESS_TOKEN"))),
+                    "fb_ready": bool(_os.environ.get("FB_PAGE_ID") and (_os.environ.get("FB_ACCESS_TOKEN") or _os.environ.get("META_ACCESS_TOKEN"))),
+                    "tg_ready": bool(_os.environ.get("BOT_TOKEN") or _os.environ.get("TELEGRAM_BOT_TOKEN")),
+                    "groq_ready": bool(_os.environ.get("GROQ_API_KEY")),
+                    "supabase_write_ready": bool(_os.environ.get("SUPABASE_SERVICE_KEY") or _os.environ.get("SUPABASE_KEY")),
                     "vid_count_today": _RN_VID_COUNT.get("n", 0) if "_RN_VID_COUNT" in globals() else 0,
                 }
                 self.send_response(200)
