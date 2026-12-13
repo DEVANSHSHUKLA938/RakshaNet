@@ -261,6 +261,37 @@ body{background:#ffffff !important;}
   </div>
 </section>
 <script>
+function rnToast(msg, isErr) {
+  let el = document.getElementById('rn-inline-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'rn-inline-toast';
+    el.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;max-width:340px;padding:12px 16px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.14);transition:opacity 0.25s;';
+    document.body.appendChild(el);
+  }
+  el.style.background = isErr ? '#fef2f2' : '#f0fdf4';
+  el.style.color = isErr ? '#991b1b' : '#166534';
+  el.style.border = isErr ? '1px solid #fecaca' : '1px solid #bbf7d0';
+  el.textContent = String(msg || '');
+  el.style.opacity = '1';
+  clearTimeout(window.__rnToastT);
+  window.__rnToastT = setTimeout(() => { el.style.opacity = '0'; }, 3500);
+}
+async function rnFetch(url, opts = {}, ms = 25000) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } catch (e) {
+    if (e && e.name === 'AbortError') {
+      throw new Error('Request timed out (25s). Server waking up—please retry.');
+    }
+    throw e;
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
 const RN_API = "https://rakshanet-edge.devanshshukla938.workers.dev";
 let _rnRows = [];
 function rnLocalCyberScan(q) {
@@ -290,7 +321,7 @@ async function rnVerify() {
   box.style.display = "block";
   box.innerHTML = "Checking PIB/RBI official feeds, news, video forensics &amp; cyber scanner...";
   try {
-    const r = await fetch(RN_API + "/api/verify?q=" + encodeURIComponent(q));
+    const r = await rnFetch(RN_API + "/api/verify?q=" + encodeURIComponent(q));
     const d = await r.json();
     const txt = d.fact || d.error || "No response";
     const col = txt.includes("[FAKE]") || txt.includes("HIGH RISK") ? "#dc2626" : (txt.includes("[VERIFIED]") || txt.includes("SAFE") ? "#16a34a" : (txt.includes("[CYBER") ? "#7e22ce" : "#475569"));
@@ -310,7 +341,7 @@ function rnRenderLedger() {
 }
 async function rnLoadLedger() {
   try {
-    const r = await fetch(RN_API + "/api/ledger");
+    const r = await rnFetch(RN_API + "/api/ledger");
     _rnRows = await r.json();
     rnRenderLedger();
   } catch (e) {
@@ -332,7 +363,7 @@ async function rnLoadStats() {
   const isNew = !sessionStorage.getItem("rn_visited");
   if (isNew) sessionStorage.setItem("rn_visited", "1");
   try {
-    const r = await fetch(RN_API + "/api/stats" + (isNew ? "?hit=1&t=" + Date.now() : ""));
+    const r = await rnFetch(RN_API + "/api/stats" + (isNew ? "?hit=1&t=" + Date.now() : ""));
     const s = await r.json();
     document.getElementById("rn-st-vis").textContent = s.visits || 1;
     document.getElementById("rn-st-tot").textContent = s.total_verified || 0;
@@ -429,15 +460,15 @@ async function rnSendFb() {
   localStorage.setItem("rn_fb_done", "1");
   rnCloseFb();
   try {
-    const r = await fetch(RN_API + "/api/feedback?stars=" + _rnStar + "&cat=" + encodeURIComponent(cat) + "&msg=" + encodeURIComponent(msg) + "&t=" + Date.now());
+    const r = await rnFetch(RN_API + "/api/feedback?stars=" + _rnStar + "&cat=" + encodeURIComponent(cat) + "&msg=" + encodeURIComponent(msg) + "&t=" + Date.now());
     const d = await r.json();
     rnPaintAvg(d.avg, d.count);
   } catch (e) {}
-  alert("Thank you for your valuable feedback! Dhanyawad 🙏");
+  rnToast("Thank you for your valuable feedback! Dhanyawad 🙏");
 }
 async function rnLoadRating() {
   try {
-    const r = await fetch(RN_API + "/api/feedback");
+    const r = await rnFetch(RN_API + "/api/feedback");
     const d = await r.json();
     rnPaintAvg(d.avg, d.count);
   } catch (e) {}
@@ -467,7 +498,7 @@ rnLoadRating();
 async function rnSyncNarratives(){
   try{
     const b=(typeof RN_API!=="undefined"?RN_API:"https://rakshanet-edge.devanshshukla938.workers.dev");
-    const rows=await fetch(b+"/api/ledger?t="+Date.now()).then(r=>r.json()).catch(()=>[]);
+    const rows=await rnFetch(b+"/api/ledger?t="+Date.now()).then(r=>r.json()).catch(()=>[]);
     const list=Array.isArray(rows)?rows:[];
     const txt=x=>String(x.summary||x.claim||x.text||x.q||x.title||"");
     const vrd=x=>String(x.verdict||x.tag||x.v||"VERIFIED");
@@ -515,7 +546,7 @@ rnSyncNarratives();
   setInterval(applyPage, 1200);
   window.rnServerSearch = async function(q){
     const b = (typeof RN_API !== "undefined" ? RN_API : "https://rakshanet-edge.devanshshukla938.workers.dev");
-    const rows = await fetch(b + "/api/ledger?q=" + encodeURIComponent(q || "")).then(r=>r.json()).catch(()=>[]);
+    const rows = await rnFetch(b + "/api/ledger?q=" + encodeURIComponent(q || "")).then(r=>r.json()).catch(()=>[]);
     const box = document.getElementById("rn-ledger") || document.getElementById("rn-ledger-list");
     if (!box || !Array.isArray(rows)) return;
     box.innerHTML = rows.length ? rows.map(x=>`<div style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;"><strong>${x.tag||x.verdict||"CASE"}</strong> — ${(x.summary||x.claim||"").slice(0,180)} ${x.proof?`<a href="${x.proof}" target="_blank" style="color:#c8102e;font-weight:700;">[Proof]</a>`:""}${window._rnSocial(x.summary||x.claim, x.proof, x.yt_url, x.ig_url)}</div>`).join("") : "<div style='padding:10px;color:#64748b;'>No matching Case ID or keyword found.</div>";
@@ -770,7 +801,7 @@ function rnInstallPWA() {
     _rnDeferredPrompt.prompt();
     _rnDeferredPrompt = null;
   } else {
-    alert("On Android Chrome: tap the 3-dot menu -> Add to Home screen to install RakshaNet India App (0 MB bloat).");
+    rnToast("On Android Chrome: tap the 3-dot menu -> Add to Home screen to install RakshaNet India App (0 MB bloat).");
   }
 }
 function rnSelectTool(tool) {
@@ -822,13 +853,13 @@ function rnCopyToolOut() {
   const txt = document.getElementById("rn-tool-output").textContent || "";
   if (navigator.clipboard) {
     navigator.clipboard.writeText(txt);
-    alert("Copied to clipboard!");
+    rnToast("Copied to clipboard!");
   }
 }
 async function rnRunTool() {
   const inp = (document.getElementById("rn-tool-input").value || "").trim();
   if (_rnActiveTool !== "certin" && _rnActiveTool !== "panic" && !inp) {
-    alert("Please enter a URL, domain, or brand name first.");
+    rnToast("Please enter a URL, domain, or brand name first.");
     return;
   }
   rnShowToolOutput("Checking live via RakshaNet Edge & Origin...");
@@ -845,7 +876,7 @@ async function rnRunTool() {
     } else if (_rnActiveTool === "certin") {
       endpoint = RN_API + "/api/certin";
     }
-    const r = await fetch(endpoint);
+    const r = await rnFetch(endpoint);
     const data = await r.json();
     if (_rnActiveTool === "takedown" && data.packet) {
       rnShowToolOutput(data.packet);
