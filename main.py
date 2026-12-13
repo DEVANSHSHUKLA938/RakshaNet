@@ -1351,6 +1351,50 @@ def _enqueue_supabase_job(job_type, payload):
         print(f"[JOB ENQUEUE ERR] {_je}", flush=True)
         return False
 
+def upload_to_youtube(vid_path, title, desc):
+    import os, requests
+    cid = os.environ.get("YT_CLIENT_ID", "").strip()
+    csec = os.environ.get("YT_CLIENT_SECRET", "").strip()
+    rtok = os.environ.get("YT_REFRESH_TOKEN", "").strip()
+    if not (cid and csec and rtok):
+        print("[YT] Missing YT_CLIENT_ID / YT_CLIENT_SECRET / YT_REFRESH_TOKEN", flush=True)
+        return ""
+    if not vid_path or not os.path.exists(vid_path):
+        print("[YT] Video file missing:", vid_path, flush=True)
+        return ""
+    try:
+        tok_r = requests.post(
+            "https://oauth2.googleapis.com/token",
+            data={"client_id": cid, "client_secret": csec, "refresh_token": rtok, "grant_type": "refresh_token"},
+            timeout=20,
+        ).json()
+        tok = tok_r.get("access_token", "")
+        if not tok:
+            print("[YT] Token refresh failed:", str(tok_r)[:200], flush=True)
+            return ""
+        meta = {
+            "snippet": {"title": (title or "RakshaNet Fact Check")[:95], "description": (desc or "")[:4500], "categoryId": "25"},
+            "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False},
+        }
+        init_r = requests.post(
+            "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+            headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8"},
+            json=meta,
+            timeout=25,
+        )
+        up_url = init_r.headers.get("Location", "")
+        if not up_url:
+            print(f"[YT] Init Error {init_r.status_code}: {init_r.text[:200]}", flush=True)
+            return ""
+        with open(vid_path, "rb") as vf:
+            up_r = requests.put(up_url, headers={"Content-Type": "video/mp4"}, data=vf.read(), timeout=90)
+        print(f"[YT] Upload status {up_r.status_code}: {up_r.text[:160]}", flush=True)
+        if up_r.status_code in (200, 201):
+            return up_r.json().get("id", "")
+    except Exception as e:
+        print(f"[YT] Upload exception: {e}", flush=True)
+    return ""
+
 def _yt_bg(q, fact, purl):
     import os, threading, sqlite3, datetime
     if os.environ.get("OFFLOAD_YT_TO_GH", "1").strip() == "1":
@@ -2022,6 +2066,24 @@ if os.environ.get("PORT"):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if self.path.startswith("/api/pipeline-status"):
+                import json as _js
+                st_payload = {
+                    "yt_ready": bool(os.environ.get("YT_CLIENT_ID") and os.environ.get("YT_CLIENT_SECRET") and os.environ.get("YT_REFRESH_TOKEN")),
+                    "x_ready": bool(os.environ.get("X_API_KEY") and os.environ.get("X_ACCESS_TOKEN")),
+                    "ig_ready": bool(os.environ.get("IG_USER_ID") and (os.environ.get("IG_ACCESS_TOKEN") or os.environ.get("META_ACCESS_TOKEN"))),
+                    "fb_ready": bool(os.environ.get("FB_PAGE_ID") and (os.environ.get("FB_ACCESS_TOKEN") or os.environ.get("META_ACCESS_TOKEN"))),
+                    "tg_ready": bool(os.environ.get("BOT_TOKEN") or os.environ.get("TELEGRAM_BOT_TOKEN")),
+                    "groq_ready": bool(os.environ.get("GROQ_API_KEY")),
+                    "supabase_write_ready": bool(os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY")),
+                    "vid_count_today": _RN_VID_COUNT.get("n", 0) if "_RN_VID_COUNT" in globals() else 0,
+                }
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(_js.dumps(st_payload).encode("utf-8"))
+                return
             if self.path.startswith("/api/takedown"):
                 import json as _jt, urllib.parse as _upt
                 from cyber_shield import build_takedown_packet, score_url
@@ -2118,6 +2180,7 @@ if os.environ.get("PORT"):
 
 # === PHASE 2: DUAL-ENGINE + 24x7 AUTONOMOUS SURVEILLANCE ===
 _RN_RADARS = [
+    ("RACISM & ANTI-INDIA NARRATIVE", "https://news.google.com/rss/search?q=(%22anti-India%22+OR+%22racism+against+Indians%22+OR+%22India+disinformation%22+OR+%22anti+Hindu+hate%22)&hl=en-IN&gl=IN&ceid=IN:en"),
     ("NARRATIVE COUNTER", "https://news.google.com/rss/search?q=(%22Indian+Army%22+OR+%22India%22+OR+%22MEA%22+OR+%22Kashmir%22)+(%22fake+claim%22+OR+%22debunked%22+OR+%22false+claim%22+OR+%22misleading%22)&hl=en-IN&gl=IN&ceid=IN:en"),
     ("FACT-CHECK", "https://news.google.com/rss/search?q=(%22PIB+Fact+Check%22+OR+%22fact+check%22+OR+%22viral+video%22+fake)+India&hl=en-IN&gl=IN&ceid=IN:en"),
     ("CYBER THREAT", "https://news.google.com/rss/search?q=(%22cyber+fraud%22+OR+%22fake+APK%22+OR+%22RBI+warning%22+OR+%22UPI+scam%22)+India&hl=en-IN&gl=IN&ceid=IN:en"),
@@ -2346,7 +2409,7 @@ async def _rn_auto_counter_video(verdict, title, summary, src, proof):
         prev = f"⏳ [5-MIN SAFETY PREVIEW]\nAuto Counter-Video queued for YouTube:\n[{verdict}] {title[:120]}\nReply /cancel_auto within 5 min to hold, else it auto-publishes."
         try:
             await asyncio.to_thread(lambda _r: urllib.request.urlopen(_r, timeout=10), urllib.request.Request(f"https://api.telegram.org/bot{tok}/sendMessage", data=json.dumps({"chat_id": adm, "text": prev}).encode(), headers={"Content-Type": "application/json"}, method="POST"))
-            await asyncio.sleep(300)
+            await asyncio.sleep(60)
         except Exception:
             pass
     if _RN_CANCEL_NEXT:
@@ -2383,7 +2446,7 @@ async def _rn_auto_surveillance_loop():
     while True:
         try: await _rn_run_surveillance_cycle()
         except Exception as _e: print("[AUTO-SURVEILLANCE ERR]", _e, flush=True)
-        await asyncio.sleep(10800)
+        await asyncio.sleep(1800)
 if __name__ == "__main__": threading.Thread(target=lambda: __import__("asyncio").run(_rn_auto_surveillance_loop()), daemon=True).start()
 
 
