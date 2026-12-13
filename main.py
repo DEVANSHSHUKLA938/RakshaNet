@@ -1374,7 +1374,7 @@ def _yt_bg(q, fact, purl):
             conn.close()
         except Exception:
             pass
-    threading.Thread(target=_run, daemon=True).start()
+    if __name__ == "__main__": threading.Thread(target=_run, daemon=True).start()
 #
 async def appeals_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
@@ -1519,7 +1519,7 @@ async def button_tap(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 _sync_cloud_memory("load")
-print("[RakshaNet Complete] Running with Whisper + Fact-Card + Counter-Video... Press Ctrl+C to stop.")
+if __name__ == "__main__": print("[RakshaNet Complete] Running with Whisper + Fact-Card + Counter-Video... Press Ctrl+C to stop.")
 app = ApplicationBuilder().token(BOT_TOKEN).write_timeout(30).read_timeout(30).connect_timeout(30).build()
 app.add_handler(CommandHandler("start", start))
 app.add_handler(CommandHandler("radar", radar_cmd))
@@ -1786,6 +1786,26 @@ if os.environ.get("PORT"):
             self.end_headers()
             self.wfile.write(data)
         def do_POST(self):
+            if self.path.split("?")[0] == "/health":
+                import json as _hj, os as _ho, threading as _ht
+                _su = bool((_ho.environ.get("SUPABASE_URL", "") or "").strip())
+                _sk = bool((_ho.environ.get("SUPABASE_SERVICE_KEY", "") or _ho.environ.get("SUPABASE_KEY", "") or "").strip())
+                _wt = bool((_ho.environ.get("WA_TOKEN", "") or "").strip())
+                _wp = bool((_ho.environ.get("WA_PHONE_ID", "") or "").strip())
+                payload = {
+                    "status": "ok",
+                    "service": "RakshaNet India",
+                    "author": "Devansh Shukla",
+                    "active_threads": _ht.active_count(),
+                    "supabase_configured": _su and _sk,
+                    "whatsapp_configured": _wt and _wp,
+                }
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(_hj.dumps(payload).encode("utf-8"))
+                return
             if self.path.startswith("/whatsapp/webhook"):
                 import json as _wjp, os as _wop, urllib.request as _wur
                 try:
@@ -2039,7 +2059,7 @@ if os.environ.get("PORT"):
             self.send_response(200); self.end_headers(); self.wfile.write(b"RakshaNet OK")
         def do_HEAD(self): self.send_response(200); self.end_headers()
         def log_message(self, *a): pass
-    threading.Thread(target=lambda: ThreadingHTTPServer(("0.0.0.0", int(os.environ["PORT"])), H).serve_forever(), daemon=True).start()
+    if __name__ == "__main__": threading.Thread(target=lambda: ThreadingHTTPServer(("0.0.0.0", int(os.environ["PORT"])), H).serve_forever(), daemon=True).start()
 
 # === PHASE 2: DUAL-ENGINE + 24x7 AUTONOMOUS SURVEILLANCE ===
 _RN_RADARS = [
@@ -2309,7 +2329,7 @@ async def _rn_auto_surveillance_loop():
         try: await _rn_run_surveillance_cycle()
         except Exception as _e: print("[AUTO-SURVEILLANCE ERR]", _e, flush=True)
         await asyncio.sleep(10800)
-threading.Thread(target=lambda: __import__("asyncio").run(_rn_auto_surveillance_loop()), daemon=True).start()
+if __name__ == "__main__": threading.Thread(target=lambda: __import__("asyncio").run(_rn_auto_surveillance_loop()), daemon=True).start()
 
 
 def _render_switch(action):
@@ -2324,12 +2344,13 @@ def _render_switch(action):
         except Exception as e:
             print(f"[Auto-Switch] Note: {e}")
 
-if not os.environ.get("PORT") and os.environ.get("RENDER_API_KEY"):
-    _render_switch("suspend")
-try:
-    app.run_polling()
-finally:
-    _render_switch("resume")
+if __name__ == "__main__":
+    if not os.environ.get("PORT") and os.environ.get("RENDER_API_KEY"):
+        _render_switch("suspend")
+    try:
+        app.run_polling()
+    finally:
+        _render_switch("resume")
 
 
 
