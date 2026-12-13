@@ -2430,6 +2430,11 @@ async def _rn_auto_counter_video_inner(verdict, title, summary, src, proof):
         print("[PHASE 3] Auto Counter-Video cancelled by Admin.", flush=True)
         return ""
     try:
+        if os.environ.get("OFFLOAD_YT_TO_GH", "1").strip() == "1" and "_enqueue_supabase_job" in globals():
+            if _enqueue_supabase_job("youtube_short", {"claim": f"[{verdict}] {title[:110]}", "fact": summary[:900], "purl": proof[:400]}):
+                _RN_VID_COUNT["n"] += 1
+                print(f"[PHASE 3] Auto Counter-Video offloaded -> Supabase/GH Worker: {title[:60]}", flush=True)
+                return "OFFLOADED_TO_GH"
         vid_path = await asyncio.to_thread(build_pro_short, f"[{verdict}] {title[:90]}", summary[:240], verdict)
         if not vid_path or not os.path.exists(vid_path):
             return ""
