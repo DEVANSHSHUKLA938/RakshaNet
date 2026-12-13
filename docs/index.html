@@ -1005,7 +1005,7 @@ async function rnRunTool() {
     }
   }
 
-  let activeFilter = "all";
+  let activeFilter = "yt";
   let visibleLimit = 20;
 
   function findQueueCards() {
@@ -1064,8 +1064,8 @@ async function rnRunTool() {
     }
 
     const tabs = [
-      { id: "all", label: "All Queue (" + res.cards.length + ")" },
       { id: "yt", label: "YouTube Videos (" + ytCards.length + ")" },
+      { id: "all", label: "All Queue (" + res.cards.length + ")" },
       { id: "news", label: "News Queue (" + newsCards.length + ")" }
     ];
 

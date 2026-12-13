@@ -1,4 +1,4 @@
-const CACHE_NAME = "rn-qfix-1797193151";
+const CACHE_NAME = "rn-ytprio-1797193772";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(["./", "./dns-shield.html", "./privacy.html"])));
 });

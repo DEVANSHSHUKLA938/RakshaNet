@@ -1,3 +1,9 @@
+def _rn_is_yt_narrative_payload(payload):
+    if not isinstance(payload, dict):
+        return False
+    blob = f"{payload.get('claim','')} {payload.get('purl','')} {payload.get('fact','')}".lower()
+    return ("youtube.com" in blob) or ("youtu.be" in blob) or ("[narrative counter" in blob)
+
 def _rn_fmt_ist(raw_ts):
     from datetime import datetime, timezone, timedelta
     s = str(raw_ts or "").strip()
@@ -2095,7 +2101,7 @@ if os.environ.get("PORT"):
                 if su and sk:
                     try:
                         rq = _ur.Request(
-                            f"{su}/rest/v1/jobs?job_type=eq.youtube_short&order=id.desc&limit=100",
+                            f"{su}/rest/v1/jobs?job_type=eq.youtube_short&order=id.desc&limit=200",
                             headers={"apikey": sk, "Authorization": f"Bearer {sk}"}
                         )
                         rows = _js.loads(_ur.urlopen(rq, timeout=15).read().decode("utf-8", "ignore") or "[]")

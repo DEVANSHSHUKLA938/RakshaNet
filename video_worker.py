@@ -1,3 +1,10 @@
+def _rn_prioritize_yt_jobs(rows):
+    def _is_yt(r):
+        pl = r.get("payload") or {}
+        blob = f"{pl.get('claim','')} {pl.get('purl','')}".lower()
+        return ("youtube.com" in blob) or ("youtu.be" in blob) or ("[narrative counter" in blob)
+    return sorted(rows, key=lambda r: (0 if _is_yt(r) else 1, r.get("id", 0)))
+
 import datetime
 import json
 import os
