@@ -1,4 +1,4 @@
-import json, os, re, urllib.error, urllib.parse, urllib.request
+import json, os, re, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 _raw_sb = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
@@ -250,7 +250,7 @@ def _groq_analyze(video_id, content):
         "model": "openai/gpt-oss-120b",
         "messages": [
             {"role": "system", "content": sys_prompt},
-            {"role": "user", "content": f"YouTube Video ID: {video_id}\n\n{content[:5800]}"},
+            {"role": "user", "content": f"YouTube Video ID: {video_id}\n\n{content[:3000]}"},
         ],
         "temperature": 0.2,
     }
@@ -260,8 +260,17 @@ def _groq_analyze(video_id, content):
         headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json", "User-Agent": "curl/8.5.0"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=45) as r:
-        txt = json.loads(r.read().decode("utf-8"))["choices"][0]["message"]["content"]
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=45) as r:
+                txt = json.loads(r.read().decode("utf-8"))["choices"][0]["message"]["content"]
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt == 0:
+                print(f"[SCANNER] Groq 429 on {video_id}, waiting 15s...", flush=True)
+                time.sleep(15)
+                continue
+            raise
     m = re.search(r"\{.*\}", txt, re.S)
     return json.loads(m.group(0)) if m else {"trigger": False}
 
@@ -299,6 +308,7 @@ def main():
             f"[SCANNER] Analyzing {vid} | {v['title'][:55]} (desc={len(full_desc)}c, tr={len(tr)}c)",
             flush=True,
         )
+        time.sleep(8)
         try:
             res = _groq_analyze(vid, content)
         except Exception as e:
