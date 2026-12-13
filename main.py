@@ -1,3 +1,22 @@
+def _rn_fmt_ist(raw_ts):
+    from datetime import datetime, timezone, timedelta
+    s = str(raw_ts or "").strip()
+    if not s:
+        return ""
+    if "IST" in s:
+        return s
+    try:
+        iso = s.replace(" UTC", "").replace(" ", "T")
+        if iso.endswith("Z"):
+            iso = iso[:-1] + "+00:00"
+        elif "+" not in iso[10:] and "-" not in iso[10:]:
+            iso = iso + "+00:00"
+        dt = datetime.fromisoformat(iso)
+        ist = dt.astimezone(timezone(timedelta(hours=5, minutes=30)))
+        return ist.strftime("%d %b %Y, %I:%M %p IST")
+    except Exception:
+        return s
+
 import asyncio
 import json
 import types
@@ -2090,7 +2109,7 @@ if os.environ.get("PORT"):
                 rem_today = max(0, 5 - up_today)
                 items = []
                 p_idx = 0
-                for r in rows[:20]:
+                for r in rows[:100]:
                     pl = r.get("payload") or {}
                     st = r.get("status", "pending")
                     purl = str(pl.get("purl") or "")

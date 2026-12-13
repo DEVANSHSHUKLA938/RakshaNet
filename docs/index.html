@@ -972,7 +972,7 @@ async function rnRunTool() {
 }
 </script>
 
-<script id="rn-ist-converter">
+<script id="rn-queue-enhancer">
 (function () {
   const UTC_RE = /\b(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?\s*UTC\b/g;
   const fmt = new Intl.DateTimeFormat("en-IN", {
@@ -993,22 +993,137 @@ async function rnRunTool() {
     });
   }
 
-  function convertNode(root) {
+  function convertAllIST(root) {
     if (!root) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     let node;
     while ((node = walker.nextNode())) {
       if (node.nodeValue && node.nodeValue.indexOf("UTC") !== -1) {
-        const updated = toIST(node.nodeValue);
-        if (updated !== node.nodeValue) node.nodeValue = updated;
+        const u = toIST(node.nodeValue);
+        if (u !== node.nodeValue) node.nodeValue = u;
       }
     }
   }
 
-  convertNode(document.body);
-  const obs = new MutationObserver(function () { convertNode(document.body); });
-  obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-  setInterval(function () { convertNode(document.body); }, 1500);
+  let activeFilter = "all";
+  let visibleLimit = 20;
+
+  function findQueueCards() {
+    const links = Array.from(document.querySelectorAll("a")).filter(function (a) {
+      return /Watch Counter Shorts/i.test(a.textContent || "");
+    });
+    if (!links.length) return { parent: null, cards: [] };
+    const parentCounts = new Map();
+    const cardMap = new Map();
+    links.forEach(function (a) {
+      let el = a.parentElement;
+      for (let i = 0; i < 6 && el && el.parentElement; i++) {
+        const p = el.parentElement;
+        if (!parentCounts.has(p)) parentCounts.set(p, new Set());
+        parentCounts.get(p).add(el);
+        el = p;
+      }
+    });
+    let bestParent = null;
+    let bestCards = [];
+    parentCounts.forEach(function (set, p) {
+      if (set.size > bestCards.length && p !== document.body && p !== document.documentElement) {
+        bestParent = p;
+        bestCards = Array.from(set);
+      }
+    });
+    if (!bestParent) return { parent: null, cards: [] };
+    const ordered = Array.from(bestParent.children).filter(function (c) {
+      return bestCards.indexOf(c) !== -1;
+    });
+    return { parent: bestParent, cards: ordered };
+  }
+
+  function isYouTubeCard(card) {
+    return !!(
+      card.querySelector("img") ||
+      /youtube\.com|youtu\.be/i.test(card.innerHTML || "") ||
+      /\[NARRATIVE COUNTER\s*\|/i.test(card.textContent || "")
+    );
+  }
+
+  function applyQueueUI() {
+    convertAllIST(document.body);
+    const res = findQueueCards();
+    if (!res.parent || !res.cards.length) return;
+
+    const ytCards = res.cards.filter(isYouTubeCard);
+    const newsCards = res.cards.filter(function (c) { return !isYouTubeCard(c); });
+
+    let bar = document.getElementById("rn-queue-filters");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "rn-queue-filters";
+      bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px 0;align-items:center;";
+      res.parent.parentNode.insertBefore(bar, res.parent);
+    }
+
+    const tabs = [
+      { id: "all", label: "All Queue (" + res.cards.length + ")" },
+      { id: "yt", label: "YouTube Videos (" + ytCards.length + ")" },
+      { id: "news", label: "News Queue (" + newsCards.length + ")" }
+    ];
+
+    bar.innerHTML = "";
+    tabs.forEach(function (t) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = t.label;
+      const on = activeFilter === t.id;
+      btn.style.cssText = on
+        ? "padding:6px 14px;border-radius:999px;border:1px solid #111827;background:#111827;color:#fff;font-size:12px;font-weight:600;cursor:pointer;"
+        : "padding:6px 14px;border-radius:999px;border:1px solid #d1d5db;background:#fff;color:#111827;font-size:12px;font-weight:600;cursor:pointer;";
+      btn.onclick = function () {
+        activeFilter = t.id;
+        visibleLimit = 20;
+        applyQueueUI();
+      };
+      bar.appendChild(btn);
+    });
+
+    const matched = activeFilter === "yt" ? ytCards : (activeFilter === "news" ? newsCards : res.cards);
+    const matchedSet = new Set(matched);
+    let shown = 0;
+    res.cards.forEach(function (card) {
+      if (matchedSet.has(card) && shown < visibleLimit) {
+        card.style.display = "";
+        shown++;
+      } else {
+        card.style.display = "none";
+      }
+    });
+
+    let moreWrap = document.getElementById("rn-queue-loadmore");
+    if (!moreWrap) {
+      moreWrap = document.createElement("div");
+      moreWrap.id = "rn-queue-loadmore";
+      moreWrap.style.cssText = "text-align:center;margin:14px 0 6px 0;";
+      res.parent.parentNode.insertBefore(moreWrap, res.parent.nextSibling);
+    }
+    if (matched.length > visibleLimit) {
+      const rem = matched.length - visibleLimit;
+      moreWrap.innerHTML = "";
+      const mb = document.createElement("button");
+      mb.type = "button";
+      mb.textContent = "Load More (" + rem + " more)";
+      mb.style.cssText = "padding:8px 20px;border-radius:999px;border:1px solid #b91c1c;background:#fff;color:#b91c1c;font-size:13px;font-weight:700;cursor:pointer;";
+      mb.onclick = function () {
+        visibleLimit += 20;
+        applyQueueUI();
+      };
+      moreWrap.appendChild(mb);
+    } else {
+      moreWrap.innerHTML = "";
+    }
+  }
+
+  applyQueueUI();
+  setInterval(applyQueueUI, 1500);
 })();
 </script>
 </body></html>
