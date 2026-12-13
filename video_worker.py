@@ -131,15 +131,41 @@ def _render_short(claim, fact, purl, out_path="/tmp/raksha_worker_short.mp4"):
     frame_path = "/tmp/raksha_frame.png"
     img.save(frame_path)
 
-    cmd = [
-        "ffmpeg", "-y",
-        "-loop", "1", "-i", frame_path,
-        "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
-        "-t", "12",
-        "-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", "30",
-        "-c:a", "aac", "-shortest",
-        out_path,
-    ]
+    voice_path = "/tmp/rn_voice.mp3"
+    has_voice = False
+    try:
+        clean_claim = re.sub(r"\[[^\]]*\]|https?://\S+", "", str(claim or "")).strip()[:160]
+        clean_fact = re.sub(r"\[[^\]]*\]|https?://\S+|\(Case:[^)]*\)", "", str(fact or "")).strip()[:320]
+        spoken = f"RakshaNet India Alert. Claim: {clean_claim}. Verified Fact: {clean_fact}. Stay safe and verify free on RakshaNet India."
+        if os.path.exists(voice_path):
+            os.remove(voice_path)
+        subprocess.run(
+            ["edge-tts", "--voice", "en-IN-PrabhatNeural", "--rate=-4%", "--text", spoken, "--write-media", voice_path],
+            check=True, timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        has_voice = os.path.exists(voice_path) and os.path.getsize(voice_path) > 1000
+    except Exception as ve:
+        print(f"[WORKER] TTS fallback to silent: {ve}", flush=True)
+
+    if has_voice:
+        cmd = [
+            "ffmpeg", "-y",
+            "-loop", "1", "-i", frame_path,
+            "-i", voice_path,
+            "-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", "30",
+            "-c:a", "aac", "-b:a", "128k", "-shortest",
+            out_path,
+        ]
+    else:
+        cmd = [
+            "ffmpeg", "-y",
+            "-loop", "1", "-i", frame_path,
+            "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
+            "-t", "12",
+            "-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", "30",
+            "-c:a", "aac", "-shortest",
+            out_path,
+        ]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return out_path
 
