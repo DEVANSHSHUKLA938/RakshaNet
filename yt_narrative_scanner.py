@@ -135,7 +135,7 @@ def _walk_video_renderers(obj, out):
             _walk_video_renderers(item, out)
 
 
-def _discover_youtube_videos(limit=10):
+def _discover_youtube_videos(limit=20):
     seen, found = set(), []
     already = _existing_urls()
     for q in _active_queries():
@@ -190,7 +190,7 @@ def _discover_youtube_videos(limit=10):
                 added_for_q += 1
                 if len(found) >= limit:
                     return found
-                if added_for_q >= 2:
+                if added_for_q >= 4:
                     break
         except Exception as e:
             print(f"[SCANNER] Search skip ({q}): {e}", flush=True)
@@ -249,10 +249,10 @@ def _groq_batch_analyze(videos):
     catalog = "\n".join(lines)
     sys_prompt = (
         "You are an expert Investigative Fact-Checker, Geopolitical Analyst, and YouTube Content Strategist for RakshaNet India. "
-        "You are given a batch of up to 10 YouTube videos. Scan ALL of them for anti-India narrative, fake news, half-truths, "
+        "You are given a batch of up to 20 YouTube videos. Scan ALL of them for anti-India narrative, fake news, half-truths, "
         "racism, stereotypes, or selective poverty/slum bias (even if the title sounds neutral). "
         "Skip balanced, pro-India, or purely neutral videos. "
-        "Select up to 2 clearly biased, misleading, or anti-India videos and generate complete counter-script Parts "
+        "Select ALL clearly biased (up to 8), misleading, or anti-India videos and generate complete counter-script Parts "
         "(Part 1, Part 2; max 2 parts per video; ~45-58 sec spoken each). "
         "STRICT RULE: NO INCOMPLETE TOPICS - finish each topic completely inside its part before starting the next topic. "
         "Tone: Confident, respectful, data-driven, YouTube-monetization safe (no personal attacks). "
@@ -263,7 +263,7 @@ def _groq_batch_analyze(videos):
         "model": "openai/gpt-oss-120b",
         "messages": [
             {"role": "system", "content": sys_prompt},
-            {"role": "user", "content": f"Scan these YouTube videos:\n\n{catalog[:5000]}"},
+            {"role": "user", "content": f"Scan these YouTube videos:\n\n{catalog[:7500]}"},
         ],
         "temperature": 0.2,
     }
@@ -302,7 +302,7 @@ def _groq_batch_analyze(videos):
 def main():
     if not SUPABASE_URL or not SUPABASE_KEY:
         raise SystemExit("SUPABASE_URL or SUPABASE_KEY missing")
-    videos = _discover_youtube_videos(limit=10)
+    videos = _discover_youtube_videos(limit=20)
     print(f"[SCANNER] Discovered {len(videos)} candidate YouTube videos", flush=True)
     if not videos:
         return
@@ -320,16 +320,16 @@ def main():
         return
 
     queued = 0
-    for item in (res.get("selected") or [])[:2]:
+    for item in (res.get("selected") or [])[:8]:
         vid = str(item.get("video_id", "")).strip()
         if vid not in valid_ids:
             continue
         yt_url = f"https://www.youtube.com/watch?v={vid}"
         for p in (item.get("parts") or [])[:2]:
             pnum = p.get("part_num", 1)
-            ptitle = f"[NARRATIVE COUNTER | Part {pnum}] {str(p.get('title', 'Fact Check'))[:140]}"
+            ptitle = re.sub(r"\*\*|__", "", f"[NARRATIVE COUNTER | Part {pnum}] {str(p.get('title', 'Fact Check'))[:140]}")
             claim_note = str(p.get("claim", "")).strip()
-            pfact = f"{claim_note} | Counter: {p.get('counter', '')} {p.get('outro', '')}".strip()[:900]
+            pfact = re.sub(r"\*\*|__", "", f"{claim_note} | Counter: {p.get('counter', '')} {p.get('outro', '')}").strip()[:900]
             try:
                 _sb_req("jobs", method="POST", body={
                     "job_type": "youtube_short",

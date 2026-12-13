@@ -2076,7 +2076,7 @@ if os.environ.get("PORT"):
                 if su and sk:
                     try:
                         rq = _ur.Request(
-                            f"{su}/rest/v1/jobs?job_type=eq.youtube_short&order=id.desc&limit=40",
+                            f"{su}/rest/v1/jobs?job_type=eq.youtube_short&order=id.desc&limit=100",
                             headers={"apikey": sk, "Authorization": f"Bearer {sk}"}
                         )
                         rows = _js.loads(_ur.urlopen(rq, timeout=15).read().decode("utf-8", "ignore") or "[]")

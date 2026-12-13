@@ -2,7 +2,7 @@ name: RakshaNet YouTube Narrative Scanner
 
 on:
   schedule:
-    - cron: '15 */4 * * *'
+    - cron: '15 */2 * * *'
   workflow_dispatch:
 
 jobs:
