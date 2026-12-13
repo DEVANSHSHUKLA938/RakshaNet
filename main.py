@@ -1424,6 +1424,44 @@ async def roundup_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as _re:
         await update.message.reply_text(f"Round-Up error: {_re}")
 
+import hashlib as _rnhash
+import hmac as _rnhmac
+import threading as _rnlock_mod
+import time as _rntime
+
+_RN_RATE_LOCK = _rnlock_mod.Lock()
+_RN_RATE_BUCKETS = {}
+
+
+def check_origin_rate_limit(client_ip: str, limit: int = 60, window: int = 60) -> bool:
+    ip = (client_ip or "unknown").strip()
+    now = _rntime.time()
+    cutoff = now - window
+    with _RN_RATE_LOCK:
+        if len(_RN_RATE_BUCKETS) > 5000:
+            _RN_RATE_BUCKETS.clear()
+        hits = [t for t in _RN_RATE_BUCKETS.get(ip, []) if t > cutoff]
+        if len(hits) >= limit:
+            _RN_RATE_BUCKETS[ip] = hits
+            return False
+        hits.append(now)
+        _RN_RATE_BUCKETS[ip] = hits
+        return True
+
+
+def verify_wa_signature(raw_body: bytes, header_sig: str) -> bool:
+    import os as _wos
+    app_secret = (_wos.environ.get("WA_APP_SECRET", "") or "").strip()
+    if not app_secret:
+        return True
+    if not header_sig or not header_sig.startswith("sha256="):
+        return False
+    expected = "sha256=" + _rnhmac.new(
+        app_secret.encode("utf-8"), raw_body, _rnhash.sha256
+    ).hexdigest()
+    return _rnhmac.compare_digest(expected, header_sig.strip())
+
+
 def process_whatsapp_message(text_body):
     txt = (text_body or "").strip()
     low = txt.lower()
@@ -1811,6 +1849,12 @@ if os.environ.get("PORT"):
                 try:
                     length = int(self.headers.get("Content-Length", "0") or "0")
                     raw = self.rfile.read(min(length, 262144)) if length > 0 else b"{}"
+                    if not verify_wa_signature(raw, self.headers.get("X-Hub-Signature-256", "")):
+                        self.send_response(403)
+                        self.send_header("Content-Type", "application/json")
+                        self.end_headers()
+                        self.wfile.write(_wjp.dumps({"error": "Invalid WhatsApp signature"}).encode("utf-8"))
+                        return
                     payload = _wjp.loads(raw.decode("utf-8", errors="ignore") or "{}")
                     entries = payload.get("entry", []) or []
                     replied = 0
@@ -1860,6 +1904,16 @@ if os.environ.get("PORT"):
             self.end_headers()
 
         def do_GET(self):
+            if self.path.startswith("/api/"):
+                _xff = (self.headers.get("X-Forwarded-For", "") or "").split(",")[0].strip()
+                _cip = _xff or (self.client_address[0] if getattr(self, "client_address", None) else "unknown")
+                if not check_origin_rate_limit(_cip, limit=60, window=60):
+                    self.send_response(429)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    self.wfile.write(b'{"error":"Rate limit exceeded (60 req/min)."}')
+                    return
             import json as _jh, os as _oh, urllib.parse as _up
             if self.path.startswith("/api/counter"):
                 import json as _jc2, urllib.parse as _upc
