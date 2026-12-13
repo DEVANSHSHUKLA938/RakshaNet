@@ -257,7 +257,7 @@ def _groq_analyze(video_id, content):
     req = urllib.request.Request(
         "https://api.groq.com/openai/v1/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json", "User-Agent": "curl/8.5.0"},
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=45) as r:
