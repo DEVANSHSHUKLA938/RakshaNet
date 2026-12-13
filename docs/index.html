@@ -194,6 +194,68 @@ body{background:#ffffff !important;}
   <div id="rn-nar-list" style="font-size:12.5px;color:#475569;">Syncing verified India counter-narratives from permanent ledger...</div>
 </div>
 
+
+<section id="rn-video-tracker-desk" style="max-width:980px;margin:28px auto;padding:22px 24px;background:#ffffff;border:1px solid #e5e7eb;border-left:4px solid #b91c1c;border-radius:12px;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+    <div>
+      <h2 style="margin:0;font-size:1.35rem;color:#111827;">YouTube Narrative Counter &amp; Live Video Queue</h2>
+      <p style="margin:4px 0 0;font-size:0.92rem;color:#4b5563;">Scanned anti-India &amp; fake-news videos, point-by-point counters, and live upload schedule (max 5/day).</p>
+    </div>
+    <span id="rn-vt-badge" style="font-size:0.82rem;font-weight:700;padding:5px 12px;border-radius:999px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;">Syncing queue...</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:16px;">
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;"><div style="font-size:0.76rem;color:#166534;font-weight:700;">UPLOADED TODAY</div><div id="rn-vt-today" style="font-size:1.3rem;font-weight:800;color:#14532d;">-- / 5</div></div>
+    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px;"><div style="font-size:0.76rem;color:#92400e;font-weight:700;">IN QUEUE</div><div id="rn-vt-queue" style="font-size:1.3rem;font-weight:800;color:#78350f;">--</div></div>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px;"><div style="font-size:0.76rem;color:#991b1b;font-weight:700;">OLDER BACKLOG</div><div id="rn-vt-old" style="font-size:1.3rem;font-weight:800;color:#7f1d1d;">--</div></div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px;"><div style="font-size:0.76rem;color:#1e40af;font-weight:700;">TOTAL UPLOADED</div><div id="rn-vt-total" style="font-size:1.3rem;font-weight:800;color:#1e3a8a;">--</div></div>
+  </div>
+  <div id="rn-vt-list" style="display:flex;flex-direction:column;gap:12px;font-size:0.92rem;color:#374151;">Loading live video counter feed...</div>
+</section>
+<script>
+(async function loadRnVideoTracker(){
+  const listEl = document.getElementById("rn-vt-list");
+  if(!listEl) return;
+  try {
+    const fn = typeof rnFetch === "function" ? rnFetch : fetch;
+    const res = await fn("https://rakshanet-8ldu.onrender.com/api/video-tracker");
+    const d = await res.json();
+    document.getElementById("rn-vt-today").textContent = (d.uploaded_today ?? 0) + " / " + (d.daily_cap ?? 5);
+    document.getElementById("rn-vt-queue").textContent = d.in_queue ?? 0;
+    document.getElementById("rn-vt-old").textContent = d.backlog_older ?? 0;
+    document.getElementById("rn-vt-total").textContent = d.total_uploaded ?? 0;
+    document.getElementById("rn-vt-badge").textContent = "Live Queue: " + (d.in_queue ?? 0) + " pending";
+    const items = d.items || [];
+    if(!items.length){
+      listEl.innerHTML = '<div style="padding:12px;background:#f9fafb;border-radius:8px;color:#6b7280;">No counter videos queued yet. Automated radar scans every 30 minutes.</div>';
+      return;
+    }
+    const esc = s => String(s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    listEl.innerHTML = items.map(it => {
+      const done = it.status === "completed";
+      const pillBg = done ? "#dcfce7" : (it.status === "failed" ? "#fee2e2" : "#fef3c7");
+      const pillCol = done ? "#166534" : (it.status === "failed" ? "#991b1b" : "#92400e");
+      const statusTxt = done ? "UPLOADED ON YOUTUBE" : (it.status === "failed" ? "RETRY NEEDED" : "IN QUEUE • " + esc(it.eta));
+      const thumbHtml = it.thumb ? `<img src="${esc(it.thumb)}" alt="Source video" style="width:128px;height:72px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid #e5e7eb;">` : "";
+      const srcLink = it.source_url ? `<a href="${esc(it.source_url)}" target="_blank" rel="noopener" style="color:#b91c1c;font-weight:700;text-decoration:underline;">Source Video / Proof</a>` : "";
+      return `<div style="display:flex;gap:14px;align-items:flex-start;padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;flex-wrap:wrap;">
+        ${thumbHtml}
+        <div style="flex:1;min-width:220px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <span style="font-size:0.75rem;font-weight:800;padding:3px 9px;border-radius:999px;background:${pillBg};color:${pillCol};">${statusTxt}</span>
+            <span style="font-size:0.78rem;color:#6b7280;">${esc(it.created_at)} UTC</span>
+          </div>
+          <div style="font-weight:700;color:#111827;margin-bottom:5px;">${esc(it.claim)}</div>
+          <div style="color:#374151;line-height:1.45;margin-bottom:6px;"><strong>Counter:</strong> ${esc(it.counter)}</div>
+          <div style="display:flex;gap:14px;font-size:0.82rem;">${srcLink}<a href="https://www.youtube.com/@RakshaNetIndia/shorts" target="_blank" rel="noopener" style="color:#111827;font-weight:700;text-decoration:underline;">Watch Counter Shorts</a></div>
+        </div>
+      </div>`;
+    }).join("");
+  } catch(e){
+    listEl.innerHTML = '<div style="padding:12px;background:#fef2f2;border-radius:8px;color:#991b1b;">Live video queue syncing — refresh in a few seconds.</div>';
+  }
+})();
+</script>
+
 <section id="rn-defense-hub" style="margin:22px 0;padding:18px 20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
     <div>

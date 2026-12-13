@@ -2068,6 +2068,67 @@ if os.environ.get("PORT"):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if self.path.startswith("/api/video-tracker"):
+                import datetime as _dt, json as _js, os as _os, re as _re, urllib.request as _ur
+                su = _os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
+                sk = (_os.environ.get("SUPABASE_SERVICE_KEY", "") or _os.environ.get("SUPABASE_KEY", "")).strip()
+                rows = []
+                if su and sk:
+                    try:
+                        rq = _ur.Request(
+                            f"{su}/rest/v1/jobs?job_type=eq.youtube_short&order=id.desc&limit=40",
+                            headers={"apikey": sk, "Authorization": f"Bearer {sk}"}
+                        )
+                        rows = _js.loads(_ur.urlopen(rq, timeout=15).read().decode("utf-8", "ignore") or "[]")
+                    except Exception:
+                        rows = []
+                today_str = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d")
+                up_today = sum(1 for r in rows if r.get("status") == "completed" and str(r.get("updated_at") or r.get("created_at") or "").startswith(today_str))
+                tot_up = sum(1 for r in rows if r.get("status") == "completed")
+                pending_rows = [r for r in rows if r.get("status") in ("pending", "processing")]
+                backlog_old = sum(1 for r in pending_rows if not str(r.get("created_at") or "").startswith(today_str))
+                rem_today = max(0, 5 - up_today)
+                items = []
+                p_idx = 0
+                for r in rows[:20]:
+                    pl = r.get("payload") or {}
+                    st = r.get("status", "pending")
+                    purl = str(pl.get("purl") or "")
+                    m_yt = _re.search(r"(?:youtube\.com/(?:watch\?v=|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})", purl)
+                    thumb = f"https://i.ytimg.com/vi/{m_yt.group(1)}/hqdefault.jpg" if m_yt else ""
+                    eta = "Uploaded on YouTube" if st == "completed" else ("Failed" if st == "failed" else "")
+                    if st in ("pending", "processing"):
+                        p_idx += 1
+                        if p_idx <= rem_today:
+                            eta = f"Est. ~{((p_idx + 1) // 2) * 30} min"
+                        else:
+                            days = 1 + (p_idx - rem_today - 1) // 5
+                            eta = f"Next Queue (~{days}d)"
+                    items.append({
+                        "id": r.get("id"),
+                        "status": st,
+                        "eta": eta,
+                        "created_at": str(r.get("created_at") or "")[:16].replace("T", " "),
+                        "claim": str(pl.get("claim") or "")[:200],
+                        "counter": str(pl.get("fact") or "")[:500],
+                        "source_url": purl,
+                        "thumb": thumb,
+                    })
+                body = _js.dumps({
+                    "daily_cap": 5,
+                    "uploaded_today": up_today,
+                    "in_queue": len(pending_rows),
+                    "backlog_older": backlog_old,
+                    "total_uploaded": tot_up,
+                    "items": items,
+                }).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
             if self.path.startswith("/api/pipeline-status"):
                 import json as _js, os as _os
                 st_payload = {
