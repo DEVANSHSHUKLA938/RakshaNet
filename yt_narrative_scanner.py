@@ -4,7 +4,11 @@ from datetime import datetime, timezone
 _raw_sb = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
 SUPABASE_URL = re.sub(r"/rest/v1/?$", "", _raw_sb)
 SUPABASE_KEY = (os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY", "")).strip()
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
+GROQ_KEYS = [k.strip() for k in [
+    os.environ.get("GROQ_API_KEY_3", ""),
+    os.environ.get("GROQ_API_KEY_2", ""),
+    os.environ.get("GROQ_API_KEY", ""),
+] if k.strip()]
 
 MASTER_QUERIES = [
     # 1. Normal Title / Hidden-Bias Vlogs & Documentaries
@@ -233,8 +237,8 @@ def _fetch_transcript(video_id):
 
 
 def _groq_batch_analyze(videos):
-    if not GROQ_API_KEY:
-        raise RuntimeError("GROQ_API_KEY not set in GitHub Secrets")
+    if not GROQ_KEYS:
+        raise RuntimeError("No GROQ_API_KEY set in GitHub Secrets")
     lines = []
     for i, v in enumerate(videos, 1):
         snippet = (v.get("snippet") or v.get("full_desc") or "")[:320].replace("\n", " ")
@@ -263,27 +267,34 @@ def _groq_batch_analyze(videos):
         ],
         "temperature": 0.2,
     }
-    req = urllib.request.Request(
-        "https://api.groq.com/openai/v1/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {GROQ_API_KEY}",
-            "Content-Type": "application/json",
-            "User-Agent": "curl/8.5.0",
-        },
-        method="POST",
-    )
-    for attempt in range(2):
+    txt = ""
+    last_err = None
+    for idx, gkey in enumerate(GROQ_KEYS, 1):
+        req = urllib.request.Request(
+            "https://api.groq.com/openai/v1/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {gkey}",
+                "Content-Type": "application/json",
+                "User-Agent": "curl/8.5.0",
+            },
+            method="POST",
+        )
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 txt = json.loads(r.read().decode("utf-8"))["choices"][0]["message"]["content"]
+            print(f"[SCANNER] Groq batch OK via key slot #{idx}", flush=True)
             break
         except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt == 0:
-                print("[SCANNER] Groq batch 429, waiting 30s and retrying...", flush=True)
-                time.sleep(30)
+            body = e.read().decode("utf-8", "ignore")[:220]
+            print(f"[SCANNER] Groq key slot #{idx} HTTP {e.code}: {body}", flush=True)
+            last_err = RuntimeError(f"HTTP {e.code}: {body}")
+            if e.code == 429:
+                time.sleep(3)
                 continue
-            raise
+            raise last_err
+    if not txt:
+        raise last_err or RuntimeError("All Groq keys failed")
     m = re.search(r"\{.*\}", txt, re.S)
     return json.loads(m.group(0)) if m else {"selected": []}
 
