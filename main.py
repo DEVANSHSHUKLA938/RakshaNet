@@ -2238,6 +2238,7 @@ async def _rn_drain_video_queue():
     json.dump(rem, open(qp, "w", encoding="utf-8"))
 
 async def _rn_run_surveillance_cycle():
+    _rn_cyc_vid_queued = False
     await _rn_drain_video_queue()
     import asyncio, json, os, urllib.request
     tok = os.getenv("BOT_TOKEN","") or os.getenv("TELEGRAM_BOT_TOKEN","")
@@ -2268,7 +2269,9 @@ async def _rn_run_surveillance_cycle():
             _log_ledger("AUTO", v, clean_tag, proof)
             if v in ("FAKE","MISLEADING","CYBER THREAT"):
                 if _RN_VID_COUNT.get("d") != __import__("time").strftime("%Y-%m-%d"): _RN_VID_COUNT.update({"d": __import__("time").strftime("%Y-%m-%d"), "n": 0})
-                if _RN_VID_COUNT["n"] < 5: asyncio.create_task(_rn_auto_counter_video(v, raw_h, str(res or raw_h)[:260], src, proof))
+                if not _rn_cyc_vid_queued and _RN_VID_COUNT["n"] < 5:
+                    _rn_cyc_vid_queued = True
+                    asyncio.create_task(_rn_auto_counter_video(v, raw_h, str(res or raw_h)[:260], src, proof))
                 else: _rn_queue_video(v, raw_h, str(res or raw_h)[:260], src, proof)
             await asyncio.to_thread(_rn_post_x, f"[{v}] {raw_h[:150]}\n\nProof: {proof}\nPortal: https://devanshshukla938.github.io/RakshaNet/ #RakshaNetIndia #FactCheck")
             import urllib.parse as _up_ig
@@ -2392,8 +2395,18 @@ def _rn_post_facebook(message, link="", image_url=""):
 _RN_VID_COUNT = {"day": "", "n": 0}
 _RN_CANCEL_NEXT = False
 
+_RN_VID_SEM = None
+
 async def _rn_auto_counter_video(verdict, title, summary, src, proof):
     import asyncio, datetime, json, os, urllib.request
+    global _RN_CANCEL_NEXT, _RN_VID_SEM
+    import asyncio as _aio, gc
+    if _RN_VID_SEM is None:
+        _RN_VID_SEM = _aio.Semaphore(1)
+    async with _RN_VID_SEM:
+        return await _rn_auto_counter_video_inner(verdict, title, summary, src, proof)
+
+async def _rn_auto_counter_video_inner(verdict, title, summary, src, proof):
     global _RN_CANCEL_NEXT
     today = datetime.date.today().isoformat()
     if _RN_VID_COUNT["day"] != today:
@@ -2422,7 +2435,7 @@ async def _rn_auto_counter_video(verdict, title, summary, src, proof):
         clean_t = f"[{verdict}] {title[:70]} #Shorts #RakshaNetIndia"
         desc = f"Verified Fact-Check by RakshaNet India (Founder: Devansh Shukla)\n\nClaim: {title[:180]}\nFact: {summary[:300]}\n\nOriginal Source: {src}\nOfficial Proof: {proof}\nPortal: https://devanshshukla938.github.io/RakshaNet/\nCyber Helpline: 1930" + _rn_cross_footer("yt")
         yt_id = await asyncio.to_thread(upload_to_youtube, vid_path, clean_t, desc)
-        try: os.remove(vid_path)
+        try: os.remove(vid_path); import gc; gc.collect()
         except Exception: pass
         if yt_id:
             _RN_VID_COUNT["n"] += 1
