@@ -252,7 +252,7 @@ def _groq_batch_analyze(videos):
         "You are given a batch of up to 20 YouTube videos. Scan ALL of them for anti-India narrative, fake news, half-truths, "
         "racism, stereotypes, or selective poverty/slum bias (even if the title sounds neutral). "
         "Skip balanced, pro-India, or purely neutral videos. "
-        "Select ALL clearly biased (up to 8), misleading, or anti-India videos and generate complete counter-script Parts "
+        "Select ALL clearly biased (up to 5, keep each counter concise 2-3 sentences), misleading, or anti-India videos and generate complete counter-script Parts "
         "(Part 1, Part 2; max 2 parts per video; ~45-58 sec spoken each). "
         "STRICT RULE: NO INCOMPLETE TOPICS - finish each topic completely inside its part before starting the next topic. "
         "Tone: Confident, respectful, data-driven, YouTube-monetization safe (no personal attacks). "
@@ -266,6 +266,8 @@ def _groq_batch_analyze(videos):
             {"role": "user", "content": f"Scan these YouTube videos:\n\n{catalog[:7500]}"},
         ],
         "temperature": 0.2,
+        "max_tokens": 4096,
+        "response_format": {"type": "json_object"},
     }
     txt = ""
     last_err = None
@@ -320,7 +322,7 @@ def main():
         return
 
     queued = 0
-    for item in (res.get("selected") or [])[:8]:
+    for item in (res.get("selected") or [])[:5]:
         vid = str(item.get("video_id", "")).strip()
         if vid not in valid_ids:
             continue
