@@ -1,3 +1,4 @@
+import json
 import types
 import os
 import sqlite3
@@ -572,7 +573,7 @@ def deep_verify(claim):
             r = _rq.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {k}"},
-                json={"model": "llama-3.3-70b-versatile", "messages": [{"role": "user", "content": q_prompt}], "temperature": 0.1, "max_tokens": 80},
+                json={"model": "llama-3.1-8b-instant", "messages": [{"role": "user", "content": q_prompt}], "temperature": 0.1, "max_tokens": 80},
                 timeout=12,
             ).json()
             lines = [ln.strip(" -1234567890.:") for ln in r.get("choices", [{}])[0].get("message", {}).get("content", "").splitlines() if ln.strip()]
@@ -665,7 +666,7 @@ def deep_verify(claim):
             rr = _rq.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {k}"},
-                json={"model": "llama-3.3-70b-versatile", "messages": [{"role": "user", "content": rp}], "temperature": 0.0, "max_tokens": 30},
+                json={"model": "llama-3.1-8b-instant", "messages": [{"role": "user", "content": rp}], "temperature": 0.0, "max_tokens": 30},
                 timeout=12,
             )
             if rr.status_code == 200:
@@ -718,7 +719,7 @@ def ai_reason(claim, heads, fb, tech_flags=None):
         f"(Case: {case_id} | {ist_now}). If [FAKE] involves a financial scam, fake govt scheme, or officer impersonation, add: Report fraud at cybercrime.gov.in / 1930 or sancharsaathi.gov.in."
     )
     for k in (_groq_keys() or [k]):
-      for mdl in ("openai/gpt-oss-120b", "llama-3.3-70b-versatile"):
+      for mdl in ("openai/gpt-oss-120b", "llama-3.1-8b-instant"):
           try:
               resp = requests.post(
                   "https://api.groq.com/openai/v1/chat/completions",
@@ -1048,7 +1049,7 @@ def extract_video_claim(vid_path, speech_text=""):
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers=headers,
                 json={
-                    "model": "llama-3.3-70b-versatile",
+                    "model": "llama-3.1-8b-instant",
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0.1,
                     "max_tokens": 120,
