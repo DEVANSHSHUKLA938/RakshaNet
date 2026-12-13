@@ -14,11 +14,14 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install transcript dependency
-        run: pip install -q youtube-transcript-api
+        run: pip install --quiet youtube-transcript-api
       - name: Run YouTube Inside-Video Narrative Scanner
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
         run: python yt_narrative_scanner.py
