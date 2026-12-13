@@ -5,9 +5,6 @@ _raw_sb = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
 SUPABASE_URL = re.sub(r"/rest/v1/?$", "", _raw_sb)
 SUPABASE_KEY = (os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_KEY", "")).strip()
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
-YT_CLIENT_ID = os.environ.get("YT_CLIENT_ID", "").strip()
-YT_CLIENT_SECRET = os.environ.get("YT_CLIENT_SECRET", "").strip()
-YT_REFRESH_TOKEN = os.environ.get("YT_REFRESH_TOKEN", "").strip()
 
 MASTER_QUERIES = [
     # 1. Normal Title / Hidden-Bias Vlogs & Documentaries
@@ -123,7 +120,18 @@ def _active_queries():
     return base + trending
 
 
-def _discover_youtube_ids(limit=10):
+def _walk_video_renderers(obj, out):
+    if isinstance(obj, dict):
+        if "videoRenderer" in obj and isinstance(obj["videoRenderer"], dict):
+            out.append(obj["videoRenderer"])
+        for v in obj.values():
+            _walk_video_renderers(v, out)
+    elif isinstance(obj, list):
+        for item in obj:
+            _walk_video_renderers(item, out)
+
+
+def _discover_youtube_videos(limit=10):
     seen, found = set(), []
     already = _existing_urls()
     for q in _active_queries():
@@ -131,86 +139,78 @@ def _discover_youtube_ids(limit=10):
         try:
             req = urllib.request.Request(url, headers=YT_HEADERS)
             html = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore")
-            ids = re.findall(r'"videoRenderer":\{"videoId":"([A-Za-z0-9_-]{11})"', html)
-            if not ids:
-                ids = re.findall(r'"videoId":"([A-Za-z0-9_-]{11})"', html)
-            for vid in ids[:3]:
+            m = re.search(r"var ytInitialData = (\{.*?\});\s*</script>", html, re.S)
+            if not m:
+                continue
+            data = json.loads(m.group(1))
+            vrs = []
+            _walk_video_renderers(data, vrs)
+            added_for_q = 0
+            for vr in vrs:
+                vid = vr.get("videoId", "")
+                if not re.match(r"^[A-Za-z0-9_-]{11}$", vid):
+                    continue
                 yt_url = f"https://www.youtube.com/watch?v={vid}"
-                if vid not in seen and yt_url not in already:
-                    seen.add(vid)
-                    found.append(vid)
-                    if len(found) >= limit:
-                        return found
+                if vid in seen or yt_url in already:
+                    continue
+                title = "".join(r.get("text", "") for r in (vr.get("title") or {}).get("runs", [])).strip()
+                owner_runs = (vr.get("ownerText") or {}).get("runs", [])
+                channel = "".join(r.get("text", "") for r in owner_runs).strip()
+                channel_id = ""
+                if owner_runs:
+                    channel_id = (
+                        owner_runs[0].get("navigationEndpoint", {})
+                        .get("browseEndpoint", {})
+                        .get("browseId", "")
+                    )
+                snippets = []
+                for sn in vr.get("detailedMetadataSnippets") or []:
+                    st = "".join(r.get("text", "") for r in (sn.get("snippetText") or {}).get("runs", []))
+                    if st:
+                        snippets.append(st.strip())
+                views = (vr.get("viewCountText") or {}).get("simpleText", "")
+                published = (vr.get("publishedTimeText") or {}).get("simpleText", "")
+                duration = (vr.get("lengthText") or {}).get("simpleText", "")
+                seen.add(vid)
+                found.append({
+                    "vid": vid,
+                    "title": title,
+                    "channel": channel,
+                    "channel_id": channel_id,
+                    "snippet": " ".join(snippets),
+                    "views": views,
+                    "published": published,
+                    "duration": duration,
+                    "query": q,
+                })
+                added_for_q += 1
+                if len(found) >= limit:
+                    return found
+                if added_for_q >= 2:
+                    break
         except Exception as e:
             print(f"[SCANNER] Search skip ({q}): {e}", flush=True)
     return found
 
 
-def _yt_access_token():
-    if not (YT_CLIENT_ID and YT_CLIENT_SECRET and YT_REFRESH_TOKEN):
+def _fetch_channel_feed_desc(channel_id, vid):
+    if not channel_id:
         return ""
     try:
-        data = urllib.parse.urlencode({
-            "client_id": YT_CLIENT_ID,
-            "client_secret": YT_CLIENT_SECRET,
-            "refresh_token": YT_REFRESH_TOKEN,
-            "grant_type": "refresh_token",
-        }).encode("utf-8")
-        req = urllib.request.Request("https://oauth2.googleapis.com/token", data=data, method="POST")
-        with urllib.request.urlopen(req, timeout=20) as r:
-            return json.loads(r.read().decode("utf-8")).get("access_token", "")
-    except Exception as e:
-        print(f"[SCANNER] YT OAuth skip: {e}", flush=True)
-        return ""
-
-
-def _fetch_yt_api_metadata(vids, token):
-    meta_map = {}
-    if not token or not vids:
-        return meta_map
-    try:
-        url = (
-            "https://www.googleapis.com/youtube/v3/videos"
-            f"?part=snippet,statistics,contentDetails&id={','.join(vids)}"
+        req = urllib.request.Request(
+            f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}",
+            headers={"User-Agent": "RakshaNet-Scanner/2.0"},
         )
-        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            items = json.loads(r.read().decode("utf-8")).get("items", [])
-        for it in items:
-            sn = it.get("snippet") or {}
-            st = it.get("statistics") or {}
-            cd = it.get("contentDetails") or {}
-            tags = ", ".join((sn.get("tags") or [])[:12])
-            meta_map[it["id"]] = (
-                f"Title: {sn.get('title', '')}\n"
-                f"Channel: {sn.get('channelTitle', '')} | Views: {st.get('viewCount', '0')} | Duration: {cd.get('duration', '')}\n"
-                f"Tags: {tags}\n"
-                f"Description: {(sn.get('description') or '')[:1800]}"
-            )
-    except Exception as e:
-        print(f"[SCANNER] YT API metadata skip: {e}", flush=True)
-    return meta_map
-
-
-def _fetch_yt_comments(vid, token):
-    if not token:
-        return ""
-    try:
-        url = (
-            "https://www.googleapis.com/youtube/v3/commentThreads"
-            f"?part=snippet&videoId={vid}&order=relevance&maxResults=20&textFormat=plainText"
-        )
-        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            items = json.loads(r.read().decode("utf-8")).get("items", [])
-        lines = []
-        for it in items:
-            txt = (it.get("snippet", {}).get("topLevelComment", {}).get("snippet", {}).get("textDisplay") or "").strip()
-            if txt:
-                lines.append("- " + re.sub(r"\s+", " ", txt)[:180])
-        return "\n".join(lines[:15])
+        xml = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", "ignore")
+        entries = re.findall(r"<entry>(.*?)</entry>", xml, re.S)
+        for ent in entries:
+            if f"<yt:videoId>{vid}</yt:videoId>" in ent:
+                dm = re.search(r"<media:description>(.*?)</media:description>", ent, re.S)
+                if dm:
+                    return dm.group(1).strip()[:2000]
     except Exception:
-        return ""
+        pass
+    return ""
 
 
 def _fetch_transcript(video_id):
@@ -237,10 +237,10 @@ def _groq_analyze(video_id, content):
         raise RuntimeError("GROQ_API_KEY not set in GitHub Secrets")
     sys_prompt = (
         "You are an expert Investigative Fact-Checker, Geopolitical Analyst, and YouTube Content Strategist for RakshaNet India. "
-        "Scan the YouTube video details, top audience comments, and transcript (if present) for anti-India narrative, fake news, "
-        "half-truths, racism, stereotypes, or selective poverty/slum bias (even if the video title sounds neutral). "
-        "If the video is balanced/positive/neutral, return {\"trigger\": false}. "
-        "If biased/fake, split the counter-analysis into complete Parts (Part 1, Part 2, max 3 parts; ~45-58 sec spoken each). "
+        "Scan the YouTube video title, channel, description, search snippet, and spoken transcript (if present) for anti-India narrative, "
+        "fake news, half-truths, racism, stereotypes, or selective poverty/slum bias (even if the video title sounds neutral). "
+        "If the video is balanced/positive/neutral/unrelated, return {\"trigger\": false}. "
+        "If biased/fake/anti-India, split the counter-analysis into complete Parts (Part 1, Part 2, max 3 parts; ~45-58 sec spoken each). "
         "STRICT RULE: NO INCOMPLETE TOPICS - finish each topic completely inside its part before starting the next topic in the next part. "
         "Tone: Confident, respectful, data-driven, YouTube-monetization safe (no personal attacks). "
         "Return ONLY valid JSON: {\"trigger\": true, \"parts\": [{\"part_num\": 1, \"title\": \"...\", \"duration\": \"55s\", "
@@ -269,36 +269,36 @@ def _groq_analyze(video_id, content):
 def main():
     if not SUPABASE_URL or not SUPABASE_KEY:
         raise SystemExit("SUPABASE_URL or SUPABASE_KEY missing")
-    vids = _discover_youtube_ids(limit=10)
-    print(f"[SCANNER] Discovered {len(vids)} candidate YouTube videos", flush=True)
-    if not vids:
+    videos = _discover_youtube_videos(limit=10)
+    print(f"[SCANNER] Discovered {len(videos)} candidate YouTube videos", flush=True)
+    if not videos:
         return
 
-    token = _yt_access_token()
-    meta_map = _fetch_yt_api_metadata(vids, token)
-    print(f"[SCANNER] Official YT API metadata fetched for {len(meta_map)}/{len(vids)} videos", flush=True)
-
     queued = 0
-    for vid in vids:
+    for v in videos:
         if queued >= 4:
             break
-        meta = meta_map.get(vid, "")
-        comments = _fetch_yt_comments(vid, token)
+        vid = v["vid"]
+        full_desc = _fetch_channel_feed_desc(v["channel_id"], vid)
         tr = _fetch_transcript(vid)
 
-        sections = []
-        if meta:
-            sections.append(meta)
+        sections = [
+            f"Search Topic: {v['query']}",
+            f"Title: {v['title']}",
+            f"Channel: {v['channel']} | Views: {v['views']} | Duration: {v['duration']} | Published: {v['published']}",
+        ]
+        if v["snippet"]:
+            sections.append(f"Search Snippet: {v['snippet']}")
+        if full_desc:
+            sections.append(f"Full Video Description:\n{full_desc}")
         if tr:
             sections.append(f"Spoken Transcript:\n{tr[:2800]}")
-        if comments:
-            sections.append(f"Top Audience Comments:\n{comments}")
         content = "\n\n".join(sections).strip()
-        if len(content) < 80:
-            print(f"[SCANNER] Skip {vid}: insufficient data", flush=True)
-            continue
 
-        print(f"[SCANNER] Analyzing {vid} (meta={len(meta)}c, transcript={len(tr)}c, comments={len(comments)}c)", flush=True)
+        print(
+            f"[SCANNER] Analyzing {vid} | {v['title'][:55]} (desc={len(full_desc)}c, tr={len(tr)}c)",
+            flush=True,
+        )
         try:
             res = _groq_analyze(vid, content)
         except Exception as e:
