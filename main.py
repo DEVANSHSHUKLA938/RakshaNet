@@ -2024,15 +2024,16 @@ if os.environ.get("PORT"):
                 return
             if self.path.startswith("/api/takedown"):
                 import json as _jt, urllib.parse as _upt
-                from cyber_shield import build_takedown_packet, scan_url_3layer
+                from cyber_shield import build_takedown_packet, score_url
                 qs = _upt.parse_qs(_upt.urlparse(self.path).query)
                 tgt = (qs.get("target", [""])[0] or "").strip()
                 if not tgt:
                     body = _jt.dumps({"error": "Missing ?target= parameter"}).encode("utf-8")
                     self.send_response(400)
                 else:
-                    _sc = scan_url_3layer(tgt if tgt.startswith("http") else f"https://{tgt}", use_feeds=False, use_rdap=False)
-                    _rk = 85 if _sc else 55
+                    _scored = score_url(tgt)
+                    _sc = _scored["reason"] if _scored["risk"] >= 50 else ""
+                    _rk = _scored["risk"]
                     _inds = [_sc] if _sc else ["Manual citizen takedown/review request"]
                     pkt = build_takedown_packet(tgt, "URL", _rk, _inds)
                     body = _jt.dumps(pkt).encode("utf-8")
