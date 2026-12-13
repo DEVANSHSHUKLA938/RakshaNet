@@ -1355,6 +1355,9 @@ def upload_yt_short(claim, fact, purl):
         print(f"[YT Error] {e}", flush=True)
 #
 def _enqueue_supabase_job(job_type, payload):
+    import os as _os_enq
+    if job_type == "youtube_short" and _os_enq.environ.get("ALLOW_RSS_VIDEO_QUEUE", "0") != "1" and not _rn_is_yt_narrative_payload(payload):
+        return False
     import os, json, urllib.request
     su = os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
     sk = (os.environ.get("SUPABASE_SERVICE_KEY", "") or os.environ.get("SUPABASE_KEY", "")).strip()
@@ -2107,6 +2110,7 @@ if os.environ.get("PORT"):
                         rows = _js.loads(_ur.urlopen(rq, timeout=15).read().decode("utf-8", "ignore") or "[]")
                     except Exception:
                         rows = []
+                rows = [r for r in rows if _rn_is_yt_narrative_payload(r.get("payload") or {})]
                 today_str = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d")
                 up_today = sum(1 for r in rows if r.get("status") == "completed" and str(r.get("updated_at") or r.get("created_at") or "").startswith(today_str))
                 tot_up = sum(1 for r in rows if r.get("status") == "completed")
@@ -2133,7 +2137,7 @@ if os.environ.get("PORT"):
                         "id": r.get("id"),
                         "status": st,
                         "eta": eta,
-                        "created_at": str(r.get("created_at") or "")[:16].replace("T", " "),
+                        "created_at": _rn_fmt_ist(r.get("created_at")),
                         "claim": str(pl.get("claim") or "")[:200],
                         "counter": str(pl.get("fact") or "")[:500],
                         "source_url": purl,
