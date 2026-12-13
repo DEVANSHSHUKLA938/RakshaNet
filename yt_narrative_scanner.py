@@ -232,47 +232,60 @@ def _fetch_transcript(video_id):
         return ""
 
 
-def _groq_analyze(video_id, content):
+def _groq_batch_analyze(videos):
     if not GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY not set in GitHub Secrets")
+    lines = []
+    for i, v in enumerate(videos, 1):
+        snippet = (v.get("snippet") or v.get("full_desc") or "")[:320].replace("\n", " ")
+        lines.append(
+            f"[{i}] ID: {v['vid']} | Topic: {v['query']} | Title: {v['title']} | "
+            f"Channel: {v['channel']} | Info: {snippet}"
+        )
+    catalog = "\n".join(lines)
     sys_prompt = (
         "You are an expert Investigative Fact-Checker, Geopolitical Analyst, and YouTube Content Strategist for RakshaNet India. "
-        "Scan the YouTube video title, channel, description, search snippet, and spoken transcript (if present) for anti-India narrative, "
-        "fake news, half-truths, racism, stereotypes, or selective poverty/slum bias (even if the video title sounds neutral). "
-        "If the video is balanced/positive/neutral/unrelated, return {\"trigger\": false}. "
-        "If biased/fake/anti-India, split the counter-analysis into complete Parts (Part 1, Part 2, max 3 parts; ~45-58 sec spoken each). "
-        "STRICT RULE: NO INCOMPLETE TOPICS - finish each topic completely inside its part before starting the next topic in the next part. "
+        "You are given a batch of up to 10 YouTube videos. Scan ALL of them for anti-India narrative, fake news, half-truths, "
+        "racism, stereotypes, or selective poverty/slum bias (even if the title sounds neutral). "
+        "Skip balanced, pro-India, or purely neutral videos. "
+        "Select up to 2 clearly biased, misleading, or anti-India videos and generate complete counter-script Parts "
+        "(Part 1, Part 2; max 2 parts per video; ~45-58 sec spoken each). "
+        "STRICT RULE: NO INCOMPLETE TOPICS - finish each topic completely inside its part before starting the next topic. "
         "Tone: Confident, respectful, data-driven, YouTube-monetization safe (no personal attacks). "
-        "Return ONLY valid JSON: {\"trigger\": true, \"parts\": [{\"part_num\": 1, \"title\": \"...\", \"duration\": \"55s\", "
-        "\"topics\": \"...\", \"claim\": \"[Timestamp/Segment] ...\", \"counter\": \"...\", \"visual_cues\": \"...\", \"outro\": \"...\"}]}"
+        "Return ONLY valid JSON: {\"selected\": [{\"video_id\": \"<exact ID from list>\", \"parts\": ["
+        "{\"part_num\": 1, \"title\": \"...\", \"claim\": \"...\", \"counter\": \"...\", \"outro\": \"...\"}]}]}"
     )
     payload = {
         "model": "openai/gpt-oss-120b",
         "messages": [
             {"role": "system", "content": sys_prompt},
-            {"role": "user", "content": f"YouTube Video ID: {video_id}\n\n{content[:3000]}"},
+            {"role": "user", "content": f"Scan these YouTube videos:\n\n{catalog[:5000]}"},
         ],
         "temperature": 0.2,
     }
     req = urllib.request.Request(
         "https://api.groq.com/openai/v1/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json", "User-Agent": "curl/8.5.0"},
+        headers={
+            "Authorization": f"Bearer {GROQ_API_KEY}",
+            "Content-Type": "application/json",
+            "User-Agent": "curl/8.5.0",
+        },
         method="POST",
     )
     for attempt in range(2):
         try:
-            with urllib.request.urlopen(req, timeout=45) as r:
+            with urllib.request.urlopen(req, timeout=60) as r:
                 txt = json.loads(r.read().decode("utf-8"))["choices"][0]["message"]["content"]
             break
         except urllib.error.HTTPError as e:
             if e.code == 429 and attempt == 0:
-                print(f"[SCANNER] Groq 429 on {video_id}, waiting 15s...", flush=True)
-                time.sleep(15)
+                print("[SCANNER] Groq batch 429, waiting 30s and retrying...", flush=True)
+                time.sleep(30)
                 continue
             raise
     m = re.search(r"\{.*\}", txt, re.S)
-    return json.loads(m.group(0)) if m else {"trigger": False}
+    return json.loads(m.group(0)) if m else {"selected": []}
 
 
 def main():
@@ -283,45 +296,25 @@ def main():
     if not videos:
         return
 
-    queued = 0
+    valid_ids = {v["vid"] for v in videos}
     for v in videos:
-        if queued >= 4:
-            break
-        vid = v["vid"]
-        full_desc = _fetch_channel_feed_desc(v["channel_id"], vid)
-        tr = _fetch_transcript(vid)
+        v["full_desc"] = _fetch_channel_feed_desc(v["channel_id"], v["vid"])
+        print(f"[SCANNER] Candidate {v['vid']} | {v['title'][:65]}", flush=True)
 
-        sections = [
-            f"Search Topic: {v['query']}",
-            f"Title: {v['title']}",
-            f"Channel: {v['channel']} | Views: {v['views']} | Duration: {v['duration']} | Published: {v['published']}",
-        ]
-        if v["snippet"]:
-            sections.append(f"Search Snippet: {v['snippet']}")
-        if full_desc:
-            sections.append(f"Full Video Description:\n{full_desc}")
-        if tr:
-            sections.append(f"Spoken Transcript:\n{tr[:2800]}")
-        content = "\n\n".join(sections).strip()
+    print(f"[SCANNER] Running 1-call Batch AI Narrative Scan on {len(videos)} videos...", flush=True)
+    try:
+        res = _groq_batch_analyze(videos)
+    except Exception as e:
+        print(f"[SCANNER] Groq batch error: {e}", flush=True)
+        return
 
-        print(
-            f"[SCANNER] Analyzing {vid} | {v['title'][:55]} (desc={len(full_desc)}c, tr={len(tr)}c)",
-            flush=True,
-        )
-        time.sleep(8)
-        try:
-            res = _groq_analyze(vid, content)
-        except Exception as e:
-            print(f"[SCANNER] Groq error on {vid}: {e}", flush=True)
+    queued = 0
+    for item in (res.get("selected") or [])[:2]:
+        vid = str(item.get("video_id", "")).strip()
+        if vid not in valid_ids:
             continue
-
-        if not res.get("trigger"):
-            print(f"[SCANNER] Neutral/Balanced -> Skip: {vid}", flush=True)
-            continue
-
-        parts = (res.get("parts") or [])[:3]
         yt_url = f"https://www.youtube.com/watch?v={vid}"
-        for p in parts:
+        for p in (item.get("parts") or [])[:2]:
             pnum = p.get("part_num", 1)
             ptitle = f"[NARRATIVE COUNTER | Part {pnum}] {str(p.get('title', 'Fact Check'))[:140]}"
             claim_note = str(p.get("claim", "")).strip()
