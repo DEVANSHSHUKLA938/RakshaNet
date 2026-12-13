@@ -660,3 +660,19 @@ def fetch_certin_advisories(limit: int = 8) -> list:
             pass
 
     return advisories
+
+def score_url(target_url: str) -> dict:
+    raw = (target_url or "").strip()
+    norm = raw if raw.startswith(("http://", "https://")) else f"https://{raw}"
+    verdict = scan_url_3layer(norm, use_feeds=False, use_rdap=False)
+    low = (verdict or "").lower()
+    if "ssrf protection" in low:
+        return {"url": norm, "status": "BLOCK", "risk": 100, "reason": verdict}
+    if "cyber threat" in low:
+        high_tlds = (".xyz", ".top", ".tk", ".buzz", ".click", ".gq", ".ml")
+        phish_kw = ("kyc", "verify", "update", "login", "suspend", "reward", "claim")
+        if any(t in low for t in high_tlds) or any(k in low for k in phish_kw):
+            return {"url": norm, "status": "BLOCK", "risk": 85, "reason": verdict}
+        return {"url": norm, "status": "CAUTION", "risk": 75, "reason": verdict}
+    return {"url": norm, "status": "SAFE", "risk": 15, "reason": verdict or "No immediate threat indicators found."}
+

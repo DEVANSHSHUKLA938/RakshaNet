@@ -89,7 +89,7 @@ conn.commit()
 def _push_cloudsync_to_supabase(db_conn):
     import json, os, time, urllib.request
     su = os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
-    sk = os.environ.get("SUPABASE_KEY", "").strip()
+    sk = (os.environ.get("SUPABASE_SERVICE_KEY", "") or os.environ.get("SUPABASE_KEY", "")).strip()
     if not su or not sk:
         print("[CloudSync] SUPABASE_URL/KEY not set; skipping remote ledger sync.")
         return
@@ -120,8 +120,8 @@ def _push_cloudsync_to_supabase(db_conn):
             )
             with urllib.request.urlopen(req, timeout=8):
                 pushed += 1
-        except Exception:
-            pass
+        except Exception as _sb_err:
+            print(f"[CloudSync][ERROR] Supabase ledger POST failed: {_sb_err}", flush=True)
     print(f"[CloudSync] Synced {pushed} radar items directly to Supabase ledger (zero git push)!")
 
 try:
@@ -129,7 +129,7 @@ try:
     _ct_hits = scan_crtsh_typosquats(max_brands=4)
     if _ct_hits:
         _su = os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
-        _sk = os.environ.get("SUPABASE_KEY", "").strip()
+        _sk = (os.environ.get("SUPABASE_SERVICE_KEY", "") or os.environ.get("SUPABASE_KEY", "")).strip()
         for _h in _ct_hits[:5]:
             conn.execute(
                 "INSERT OR IGNORE INTO seen_urls (url, title, risk_hint) VALUES (?, ?, ?)",
@@ -159,7 +159,7 @@ try:
     _certs = fetch_certin_advisories(limit=4)
     if _certs:
         _su = os.environ.get("SUPABASE_URL", "").strip().split("/rest/")[0].rstrip("/")
-        _sk = os.environ.get("SUPABASE_KEY", "").strip()
+        _sk = (os.environ.get("SUPABASE_SERVICE_KEY", "") or os.environ.get("SUPABASE_KEY", "")).strip()
         for _c in _certs[:3]:
             _sec = ", ".join(_c["sectors"][:2])
             conn.execute(
