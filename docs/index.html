@@ -972,4 +972,55 @@ async function rnRunTool() {
 }
 </script>
 
+<script id="rn-ist-converter">
+(function () {
+  const UTC_RE = /\b(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?\s*UTC\b/g;
+  const fmt = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true
+  });
+
+  function toIST(str) {
+    return str.replace(UTC_RE, function (_, d, t) {
+      const dt = new Date(d + "T" + t + ":00Z");
+      if (isNaN(dt.getTime())) return _;
+      return fmt.format(dt).replace(/\bam\b/i, "AM").replace(/\bpm\b/i, "PM") + " IST";
+    });
+  }
+
+  function convertNode(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && node.nodeValue.indexOf("UTC") !== -1) {
+        const updated = toIST(node.nodeValue);
+        if (updated !== node.nodeValue) node.nodeValue = updated;
+      }
+    }
+  }
+
+  convertNode(document.body);
+  const obs = new MutationObserver(function (muts) {
+    for (const m of muts) {
+      if (m.type === "characterData" && m.target) {
+        convertNode(m.target.parentNode || document.body);
+      } else if (m.addedNodes && m.addedNodes.length) {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1) convertNode(n);
+          else if (n.nodeType === 3 && n.nodeValue && n.nodeValue.indexOf("UTC") !== -1) {
+            n.nodeValue = toIST(n.nodeValue);
+          }
+        });
+      }
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+</script>
 </body></html>
