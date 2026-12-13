@@ -2256,6 +2256,7 @@ async def _rn_run_surveillance_cycle():
             sc, fl = _rn_independent_assess(raw_h, h)
             up = (raw_h + " " + str(res or "")).upper()
             if cat == "CYBER THREAT": v = "CYBER THREAT"
+            elif "NARRATIVE" in cat or "RACISM" in cat: v = "NARRATIVE COUNTER"
             elif any(w in raw_h.lower() for w in ("junks","debunk","fake","false","hoax","fact check","misleading","fabricated")): v = "FAKE"
             elif "FAKE" in up: v = "FAKE"
             elif "MISLEADING" in up: v = "MISLEADING"
