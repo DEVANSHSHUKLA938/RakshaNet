@@ -1,203 +1,247 @@
-const _EDGE_RL = new Map();
-function _isRateLimited(ip) {
-  const now = Date.now();
-  const rec = _EDGE_RL.get(ip) || { ts: now, n: 0 };
-  if (now - rec.ts > 60000) { rec.ts = now; rec.n = 1; _EDGE_RL.set(ip, rec); return false; }
-  rec.n += 1;
-  _EDGE_RL.set(ip, rec);
-  return rec.n > 30;
+/**
+ * RakshaNet India 3.0 — Cloudflare Edge Cache + WAF & Per-IP Rate Limiter
+ * Architect: Devansh Shukla
+ * Budget: Rs. 0 (Cloudflare Workers Free Tier — 100,000 req/day)
+ */
+
+const ORIGIN_BASE = "https://rakshanet-8ldu.onrender.com";
+
+const ALLOWED_ORIGINS = new Set([
+  "https://devanshshukla938.github.io",
+  "https://rakshanet-edge.devanshshukla938.workers.dev",
+  "https://rakshanet-8ldu.onrender.com",
+]);
+
+const CACHE_TTL_BY_PREFIX = [
+  { prefix: "/api/blocklist", ttl: 300 },
+  { prefix: "/api/cases", ttl: 120 },
+  { prefix: "/api/ledger", ttl: 120 },
+  { prefix: "/api/video-tracker", ttl: 60 },
+];
+
+const AI_RATE_PREFIXES = [
+  "/v1/check",
+  "/api/verify",
+  "/api/takedown",
+  "/api/hygiene",
+  "/api/brand-shield",
+  "/api/scam",
+];
+
+const RATE_WINDOW_MS = 60_000;
+const AI_MAX_REQ = 15;
+const PUBLIC_MAX_REQ = 60;
+const BAN_DURATION_MS = 5 * 60_000;
+const MAX_POST_BYTES = 64 * 1024;
+const MAX_TRACKED_IPS = 2000;
+
+const BAD_BOT_RE = /\b(sqlmap|nikto|nmap|masscan|zgrab|dirbuster|gobuster|wpscan|acunetix|nuclei)\b/i;
+const EDGE_ATTACK_RE = /(\.\.\/|\.\.\\|%2e%2e|\/etc\/passwd|\bunion\b\s+\bselect\b|'\s*or\s*'1'\s*=\s*'1|;\s*drop\s+table\b|<\s*script\b|javascript\s*:)/i;
+
+// Isolate-local bounded rate-limit & ban state
+const ipHits = new Map();
+const ipStrikes = new Map();
+const ipBans = new Map();
+
+function resolveCorsOrigin(origin) {
+  if (!origin) return null;
+  const clean = origin.trim().replace(/\/+$/, "");
+  if (ALLOWED_ORIGINS.has(clean)) return clean;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d{2,5})?$/.test(clean)) return clean;
+  return null;
 }
 
-const RENDER_ORIGIN = "https://rakshanet-8ldu.onrender.com";
-
-function corsHeaders(extra = {}) {
-  return {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+function buildHeaders(origin, extra = {}) {
+  const headers = new Headers({
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-RakshaNet-Edge": "WAF-v3",
     ...extra,
-  };
+  });
+  const allowed = resolveCorsOrigin(origin);
+  if (allowed) {
+    headers.set("Access-Control-Allow-Origin", allowed);
+    headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key");
+    headers.set("Vary", "Origin");
+  }
+  return headers;
+}
+
+function jsonResponse(bodyObj, status, origin, extra = {}) {
+  return new Response(JSON.stringify(bodyObj), {
+    status,
+    headers: buildHeaders(origin, {
+      "Content-Type": "application/json; charset=utf-8",
+      ...extra,
+    }),
+  });
+}
+
+function getClientIp(request) {
+  return (
+    request.headers.get("CF-Connecting-IP") ||
+    (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim() ||
+    "0.0.0.0"
+  );
+}
+
+function cleanupMaps(now) {
+  if (ipHits.size > MAX_TRACKED_IPS) {
+    for (const [k, arr] of ipHits.entries()) {
+      if (!arr.length || now - arr[arr.length - 1] > RATE_WINDOW_MS) {
+        ipHits.delete(k);
+      }
+    }
+  }
+  for (const [ip, until] of ipBans.entries()) {
+    if (now >= until) {
+      ipBans.delete(ip);
+      ipStrikes.delete(ip);
+    }
+  }
+}
+
+function checkRateLimit(ip, isAiRoute, now) {
+  cleanupMaps(now);
+  const bannedUntil = ipBans.get(ip);
+  if (bannedUntil && now < bannedUntil) {
+    return {
+      allowed: false,
+      retryAfter: Math.max(1, Math.ceil((bannedUntil - now) / 1000)),
+      reason: "ip_temporarily_banned",
+    };
+  }
+
+  const limit = isAiRoute ? AI_MAX_REQ : PUBLIC_MAX_REQ;
+  const key = `${isAiRoute ? "ai" : "pub"}:${ip}`;
+  const arr = (ipHits.get(key) || []).filter((ts) => now - ts < RATE_WINDOW_MS);
+
+  if (arr.length >= limit) {
+    const strikes = (ipStrikes.get(ip) || 0) + 1;
+    ipStrikes.set(ip, strikes);
+    if (strikes >= 3) {
+      ipBans.set(ip, now + BAN_DURATION_MS);
+    }
+    ipHits.set(key, arr);
+    return {
+      allowed: false,
+      retryAfter: Math.max(1, Math.ceil((RATE_WINDOW_MS - (now - arr[0])) / 1000)),
+      reason: "rate_limit_exceeded",
+    };
+  }
+
+  arr.push(now);
+  ipHits.set(key, arr);
+  return { allowed: true, retryAfter: 0, remaining: Math.max(0, limit - arr.length) };
+}
+
+function getCacheTtl(pathname) {
+  for (const entry of CACHE_TTL_BY_PREFIX) {
+    if (pathname.startsWith(entry.prefix)) return entry.ttl;
+  }
+  return 0;
 }
 
 export default {
   async fetch(request, env, ctx) {
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: corsHeaders() });
-    }
-
     const url = new URL(request.url);
+    const pathname = url.pathname || "/";
+    const origin = request.headers.get("Origin");
+    const method = request.method.toUpperCase();
 
-    // 1. Edge-cached live cases directly from Supabase ledger (<30ms in India)
-    if (url.pathname === "/api/cases" || url.pathname === "/api/ledger") {
-    const cache = caches.default;
-    const cacheKey = new Request(url.toString(), { method: "GET" });
-    const cached = await cache.match(cacheKey);
-    if (cached) {
-      return cached;
+    // 1. Handle CORS Preflight
+    if (method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: buildHeaders(origin) });
     }
 
-    const su = (env.SUPABASE_URL || "").trim().replace(/\/rest\/.*$/, "").replace(/\/+$/, "");
-    const sk = (env.SUPABASE_KEY || "").trim();
-    if (su && sk) {
-      try {
-        const sbRes = await fetch(`${su}/rest/v1/ledger?select=*&order=ts.desc&limit=50`, {
-          headers: {
-            apikey: sk,
-            Authorization: `Bearer ${sk}`,
-          },
-        });
-        if (sbRes.ok) {
-          const body = await sbRes.text();
-          let arr = [];
-          try { arr = JSON.parse(body); } catch (_) {}
-          if (Array.isArray(arr) && arr.length > 0) {
-            const response = new Response(body, {
-              status: 200,
-              headers: corsHeaders({
-                "Content-Type": "application/json",
-                "Cache-Control": "public, max-age=60, s-maxage=60",
-                "X-RakshaNet-Edge": "Supabase-Cached",
-              }),
-            });
-            ctx.waitUntil(cache.put(cacheKey, response.clone()));
-            return response;
-          }
-        }
-      } catch (_) {}
+    // 2. Method allowlist
+    if (method !== "GET" && method !== "POST" && method !== "HEAD") {
+      return jsonResponse({ error: "method_not_allowed" }, 405, origin);
     }
 
-    try {
-      const originRes = await fetch("https://rakshanet-8ldu.onrender.com/api/ledger");
-      if (originRes.ok) {
-        const originBody = await originRes.text();
-        let oArr = [];
-        try { oArr = JSON.parse(originBody); } catch (_) {}
-        if (Array.isArray(oArr) && oArr.length > 0) {
-          const response = new Response(originBody, {
-            status: 200,
-            headers: corsHeaders({
-              "Content-Type": "application/json",
-              "Cache-Control": "public, max-age=60, s-maxage=60",
-              "X-RakshaNet-Edge": "Origin-Cached",
-            }),
-          });
-          ctx.waitUntil(cache.put(cacheKey, response.clone()));
-          return response;
-        }
+    // 3. Block known automated vulnerability scanners
+    const ua = request.headers.get("User-Agent") || "";
+    if (BAD_BOT_RE.test(ua)) {
+      return jsonResponse({ error: "blocked_by_rakshanet_waf", reason: "scanner_ua" }, 403, origin);
+    }
+
+    // 4. Edge SQLi / XSS / Path Traversal inspection on URL + query
+    const decodedTarget = decodeURIComponent(pathname + (url.search || ""));
+    if (EDGE_ATTACK_RE.test(decodedTarget)) {
+      return jsonResponse({ error: "blocked_by_rakshanet_waf", reason: "malicious_pattern" }, 403, origin);
+    }
+
+    // 5. Payload size cap on POST requests
+    if (method === "POST") {
+      const cl = Number(request.headers.get("Content-Length") || "0");
+      if (Number.isNaN(cl) || cl < 0) {
+        return jsonResponse({ error: "invalid_content_length" }, 400, origin);
       }
-    } catch (_) {}
-
-    return new Response("[]", {
-      status: 200,
-      headers: corsHeaders({ "Content-Type": "application/json" }),
-    });
-  }
-
-  // 1b. Serve Edge Blocklist directly from Supabase ledger (60s India Edge Cache)
-  if (url.pathname === "/api/blocklist") {
-    const cache = caches.default;
-    const cacheKey = new Request(url.toString(), { method: "GET" });
-    let cached = await cache.match(cacheKey);
-    if (cached) return cached;
-    const sbUrl = (env.SUPABASE_URL || "").replace(/\/+$/, "");
-    const sbKey = env.SUPABASE_KEY || "";
-    if (!sbUrl || !sbKey) {
-      return new Response(JSON.stringify({ count: 0, entries: [] }), { status: 200, headers: corsHeaders({ "Content-Type": "application/json" }) });
-    }
-    try {
-      const sbRes = await fetch(`${sbUrl}/rest/v1/ledger?verdict=eq.CYBER%20THREAT&select=verdict,summary,proof_url,ts&order=ts.desc&limit=100`, {
-        headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` },
-      });
-      const rows = sbRes.ok ? await sbRes.json() : [];
-      const payload = JSON.stringify({ updated_at: Math.floor(Date.now() / 1000), count: rows.length, entries: rows });
-      const res = new Response(payload, {
-        status: 200,
-        headers: corsHeaders({
-          "Content-Type": "application/json",
-          "Cache-Control": "public, max-age=60, s-maxage=60",
-          "X-RakshaNet-Edge": "Blocklist-Cached",
-        }),
-      });
-      ctx.waitUntil(cache.put(cacheKey, res.clone()));
-      return res;
-    } catch (_) {
-      return new Response(JSON.stringify({ count: 0, entries: [] }), { status: 200, headers: corsHeaders({ "Content-Type": "application/json" }) });
-    }
-  }
-
-  // 1c. Public Threat-Intel API (/v1/check?url=...) — Rate-Limited (30 req/min/IP)
-  if (url.pathname === "/v1/check") {
-    const ip = request.headers.get("CF-Connecting-IP") || "anon";
-    if (_isRateLimited(ip)) {
-      return new Response(JSON.stringify({ error: "Rate limit exceeded (30 req/min)", retry_after: 60 }), {
-        status: 429,
-        headers: corsHeaders({ "Content-Type": "application/json", "Retry-After": "60" }),
-      });
-    }
-    const rawTarget = (url.searchParams.get("url") || url.searchParams.get("domain") || "").trim();
-    if (!rawTarget) {
-      return new Response(JSON.stringify({ error: "Missing ?url= or ?domain= parameter" }), {
-        status: 400,
-        headers: corsHeaders({ "Content-Type": "application/json" }),
-      });
-    }
-    let dom = rawTarget.toLowerCase().replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
-    let risk = 0;
-    const reasons = [];
-    const official = ["gov.in", "nic.in", "sbi.co.in", "onlinesbi.sbi", "hdfcbank.com", "icicibank.com", "axisbank.com", "npci.org.in"];
-    const isOfficial = official.some((o) => dom === o || dom.endsWith("." + o));
-    if (!isOfficial) {
-      if (/\.(apk|exe|bat|scr|vbs)(\?|$)/i.test(rawTarget)) { risk += 90; reasons.push("Executable/APK download threat"); }
-      if (/\.(xyz|top|click|vip|club|online|site|icu|buzz)$/i.test(dom)) { risk += 25; reasons.push("High-risk TLD"); }
-      if (/(sbi|hdfc|icici|axis|parivahan|echallan|pmkisan|aadhaar|epfindia|incometax|paytm|phonepe)/i.test(dom)) {
-        risk += 65;
-        reasons.push("Suspected Indian bank/govt lookalike domain");
+      if (cl > MAX_POST_BYTES) {
+        return jsonResponse({ error: "payload_too_large", max_bytes: MAX_POST_BYTES }, 413, origin);
       }
     }
-    const sbUrl = (env.SUPABASE_URL || "").replace(/\/+$/, "");
-    const sbKey = env.SUPABASE_KEY || "";
-    if (sbUrl && sbKey && risk < 70) {
-      try {
-        const sbRes = await fetch(`${sbUrl}/rest/v1/ledger?verdict=eq.CYBER%20THREAT&select=summary&limit=100`, {
-          headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` },
-        });
-        if (sbRes.ok) {
-          const rows = await sbRes.json();
-          if (rows.some((r) => (r.summary || "").toLowerCase().includes(dom))) {
-            risk = Math.max(risk, 90);
-            reasons.push("Matched RakshaNet Threat Blocklist");
-          }
-        }
-      } catch (_) {}
-    }
-    risk = Math.min(100, risk);
-    const status = risk >= 70 ? "BLOCK" : (risk >= 40 ? "CAUTION" : "SAFE");
-    return new Response(JSON.stringify({
-      status,
-      risk,
-      domain: dom,
-      reasons: reasons.length ? reasons : ["No blocklist or lookalike match"],
-      helpline: "1930",
-      portal: "https://cybercrime.gov.in",
-    }), {
-      status: 200,
-      headers: corsHeaders({ "Content-Type": "application/json", "Cache-Control": "public, max-age=60", "X-RakshaNet-Edge": "ThreatIntel-v1" }),
-    });
-  }
 
-// 2. Proxy remaining endpoints (/api/stats, /api/feedback, /verify, /) to Render
-    const targetUrl = `${RENDER_ORIGIN}${url.pathname}${url.search}`;
-    const proxyReq = new Request(targetUrl, {
-      method: request.method,
-      headers: request.headers,
-      body: ["GET", "HEAD"].includes(request.method) ? null : request.body,
+    // 6. Per-IP Rate-Limiting & Auto-Ban
+    const ip = getClientIp(request);
+    const isAiRoute = AI_RATE_PREFIXES.some((p) => pathname.startsWith(p));
+    const rl = checkRateLimit(ip, isAiRoute, Date.now());
+    if (!rl.allowed) {
+      return jsonResponse(
+        { error: rl.reason, retry_after_seconds: rl.retryAfter },
+        429,
+        origin,
+        { "Retry-After": String(rl.retryAfter) }
+      );
+    }
+
+    // 7. Edge Cache lookup for public GET routes
+    const cacheTtl = method === "GET" ? getCacheTtl(pathname) : 0;
+    const cache = caches.default;
+    const cacheKey = new Request(url.toString(), { method: "GET" });
+
+    if (cacheTtl > 0) {
+      const cached = await cache.match(cacheKey);
+      if (cached) {
+        const hitHeaders = buildHeaders(origin, {
+          "Content-Type": cached.headers.get("Content-Type") || "application/json; charset=utf-8",
+          "X-RakshaNet-Cache": "HIT",
+          "X-RateLimit-Remaining": String(rl.remaining),
+        });
+        return new Response(cached.body, { status: cached.status, headers: hitHeaders });
+      }
+    }
+
+    // 8. Forward cleanly to Render Origin
+    const originUrl = `${ORIGIN_BASE}${pathname}${url.search || ""}`;
+    const fwdHeaders = new Headers(request.headers);
+    fwdHeaders.set("X-RakshaNet-Edge-Verified", "1");
+    fwdHeaders.set("CF-Connecting-IP", ip);
+
+    const upstream = await fetch(originUrl, {
+      method,
+      headers: fwdHeaders,
+      body: method === "POST" ? request.body : undefined,
     });
-    const originRes = await fetch(proxyReq);
-    const outHeaders = new Headers(originRes.headers);
-    Object.entries(corsHeaders()).forEach(([k, v]) => outHeaders.set(k, v));
-    return new Response(originRes.body, {
-      status: originRes.status,
-      headers: outHeaders,
+
+    const respHeaders = buildHeaders(origin, {
+      "Content-Type": upstream.headers.get("Content-Type") || "application/json; charset=utf-8",
+      "X-RakshaNet-Cache": cacheTtl > 0 ? "MISS" : "BYPASS",
+      "X-RateLimit-Remaining": String(rl.remaining),
     });
+
+    if (cacheTtl > 0 && upstream.ok) {
+      respHeaders.set("Cache-Control", `public, max-age=${cacheTtl}`);
+      const cacheResp = new Response(upstream.clone().body, {
+        status: upstream.status,
+        headers: respHeaders,
+      });
+      ctx.waitUntil(cache.put(cacheKey, cacheResp));
+    }
+
+    return new Response(upstream.body, { status: upstream.status, headers: respHeaders });
   },
 };
