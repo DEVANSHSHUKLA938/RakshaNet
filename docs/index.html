@@ -416,11 +416,11 @@ function rnRenderLedger() {
   }
   const stylesFor = (v) => {
     const u = (v || "").toUpperCase();
-    if (u.includes("FAKE")) return { border: "#dc2626", bg: "#fef2f2", fg: "#b91c1c" };
-    if (u.includes("CYBER")) return { border: "#7c3aed", bg: "#f5f3ff", fg: "#6d28d9" };
-    if (u.includes("NARRATIVE")) return { border: "#1d4ed8", bg: "#eff6ff", fg: "#1e40af" };
-    if (u.includes("MISLEAD")) return { border: "#d97706", bg: "#fffbeb", fg: "#b45309" };
-    return { border: "#15803d", bg: "#f0fdf4", fg: "#166534" };
+    if (u.includes("FAKE")) return { border: "#dc2626", bg: "#fef2f2", fg: "#b91c1c", title: "Fake / Debunked Claim" };
+    if (u.includes("CYBER")) return { border: "#7c3aed", bg: "#f5f3ff", fg: "#6d28d9", title: "Cyber Scam / Threat Alert" };
+    if (u.includes("NARRATIVE")) return { border: "#1d4ed8", bg: "#eff6ff", fg: "#1e40af", title: "Narrative Watch / Report" };
+    if (u.includes("MISLEAD")) return { border: "#d97706", bg: "#fffbeb", fg: "#b45309", title: "Misleading Claim" };
+    return { border: "#15803d", bg: "#f0fdf4", fg: "#166534", title: "Verified Fact" };
   };
   list.forEach(x => {
     const verdict = (x.verdict || "INFO").trim();
@@ -442,12 +442,23 @@ function rnRenderLedger() {
     let bodyTxt = (x.summary || "").trim();
     const tagMatch = bodyTxt.match(/^\[([^\]]+)\]\s*(.*)$/);
     if (tagMatch) {
-      const tBadge = document.createElement("span");
-      tBadge.style.cssText = "font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#334155;";
-      tBadge.textContent = tagMatch[1];
-      leftBadges.appendChild(tBadge);
+      const tag = tagMatch[1].trim();
+      if (tag.toUpperCase() !== verdict.toUpperCase()) {
+        const tBadge = document.createElement("span");
+        tBadge.style.cssText = "font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#334155;";
+        tBadge.textContent = tag;
+        leftBadges.appendChild(tBadge);
+      }
       bodyTxt = tagMatch[2].trim();
     }
+
+    let sourceLabel = "";
+    const viaMatch = bodyTxt.match(/\s*\(via\s+([^)]+)\)\s*$/i);
+    if (viaMatch) {
+      sourceLabel = viaMatch[1].replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "").trim();
+      bodyTxt = bodyTxt.slice(0, viaMatch.index).trim();
+    }
+    bodyTxt = bodyTxt.replace(/^Claim:\s*/i, "").trim();
 
     const meta = document.createElement("span");
     meta.style.cssText = "font-size:11px;color:#64748b;";
@@ -457,10 +468,15 @@ function rnRenderLedger() {
     if (meta.textContent) top.appendChild(meta);
     card.appendChild(top);
 
+    const roleLbl = document.createElement("div");
+    roleLbl.style.cssText = `font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.3px;color:${st.fg};margin-bottom:3px;`;
+    roleLbl.textContent = st.title;
+    card.appendChild(roleLbl);
+
     const splitMatch = bodyTxt.match(/^(.*?)(?:\s*\|\s*|\n+)(Reality|Counter|Fact|Explanation|Fix)\s*:\s*(.+)$/i);
     if (splitMatch) {
       const claimDiv = document.createElement("div");
-      claimDiv.style.cssText = "font-size:13px;font-weight:600;color:#0f172a;line-height:1.45;margin-bottom:6px;";
+      claimDiv.style.cssText = "font-size:13.5px;font-weight:600;color:#0f172a;line-height:1.45;margin-bottom:6px;";
       claimDiv.textContent = splitMatch[1].trim();
       card.appendChild(claimDiv);
 
@@ -473,22 +489,28 @@ function rnRenderLedger() {
       card.appendChild(realDiv);
     } else {
       const mainDiv = document.createElement("div");
-      mainDiv.style.cssText = "font-size:13px;color:#0f172a;line-height:1.5;";
+      mainDiv.style.cssText = "font-size:13.5px;font-weight:500;color:#0f172a;line-height:1.5;";
       mainDiv.textContent = bodyTxt;
       card.appendChild(mainDiv);
     }
 
     const proofUrl = (x.proof || "").trim();
-    if (/^https?:\/\//i.test(proofUrl)) {
+    if (sourceLabel || /^https?:\/\//i.test(proofUrl)) {
       const foot = document.createElement("div");
-      foot.style.cssText = "margin-top:8px;display:flex;justify-content:flex-end;";
-      const link = document.createElement("a");
-      link.href = proofUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.style.cssText = "font-size:11.5px;font-weight:600;color:#1e3a5f;text-decoration:none;background:#eff6ff;padding:3px 10px;border-radius:6px;border:1px solid #bfdbfe;";
-      link.textContent = "View Source / Proof \u2197";
-      foot.appendChild(link);
+      foot.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;";
+      const srcSpan = document.createElement("span");
+      srcSpan.style.cssText = "font-size:11.5px;color:#475569;font-weight:600;";
+      srcSpan.textContent = sourceLabel ? "Source: " + sourceLabel : "";
+      foot.appendChild(srcSpan);
+      if (/^https?:\/\//i.test(proofUrl)) {
+        const link = document.createElement("a");
+        link.href = proofUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.style.cssText = "font-size:11.5px;font-weight:600;color:#1e3a5f;text-decoration:none;background:#eff6ff;padding:3px 10px;border-radius:6px;border:1px solid #bfdbfe;";
+        link.textContent = "View Source / Proof \u2197";
+        foot.appendChild(link);
+      }
       card.appendChild(foot);
     }
 
