@@ -1,34 +1,93 @@
-# RakshaNet India — 24x7 Autonomous Cyber-Fraud, Forensics & Fact-Check Shield
+# RakshaNet India 3.0 — Sub-Millisecond Indian Cyber-Fraud & Threat Defense Engine
 
-Built solo by Devansh Shukla | 100% ₹0 Citizen-Free Public Shield | National Cyber Helpline: 1930
+Built and maintained solo by **Devansh Shukla**.
 
-## Live Architecture (₹0 Cloud Stack)
-- Editorial Web Portal & Android PWA: https://devanshshukla938.github.io/RakshaNet/ (docs/)
-- Edge Gateway & Threat-Intel API: Cloudflare Workers (cloudflare_worker.js — /api/cases, /api/ledger, /api/blocklist, /v1/check rate-limited at 30 req/min/IP)
-- Core Bot & API Origin: Render Free Tier (main.py) + UptimeRobot 24x7 anti-sleep monitor
-- Persistent Cloud Database & Queue: Supabase PostgreSQL (ledger, jobs, campaign_log, audit_logs with Row-Level Security)
-- Heavy Media & Radar Workers (7 GB RAM): GitHub Actions (video_worker.yml, autopilot.yml, keepalive.yml)
-- Browser Protection: Chrome/Edge MV3 Auto-Block Extension (extension/)
+RakshaNet is a production-hardened, zero-cost-infrastructure cyber defense platform tailored for Indian fraud vectors (**Digital Arrest**, **UPI Collect/QR traps**, **RTO/Wedding .apk malware**, **Telegram prepaid job scams**, **loan-app sextortion**, and **Bank/Utility KYC phishing**), paired with passive OWASP security auditing, deepfake media checks, a WhatsApp Cloud API bot, and a 6-hour automated threat blocklist pipeline.
 
-## Modular Codebase
-- main.py — Telegram bot handlers, HTTP API endpoints, Phase 3/4 multi-platform broadcast
-- cyber_shield.py — 3-Layer Phishing URL & Zero-Execution .apk Trojan Scanner, crt.sh Pre-Attack CT Radar, 0-100 Risk Gate, SHA-256 Evidence Vault, Takedown Packet, CERT-In + NCIIPC Feeds
-- warfare_shield.py — Universal Narrative Radar (GDELT, Reddit, PIB/Defence RSS), Multi-Minute Video Keyframe & Audio Forensics, EXIF AI-Tag Forensics, TF-IDF Bot-Cluster Detector, Official RBI/NPCI/IMF/ISRO Stats Vault, EN/HI Counter-Kit
-- citizen_shield.py — SMB Website Hygiene Checker (SSL/SPF/DMARC/DPDP), Hindi Neural Voice-Notes, Digital Arrest Panic Mode & Family Card
-- enterprise_shield.py — HMAC-SHA256 Signed Webhooks, Audit Logs, B2B Brand Impersonation Shield, Monthly Cyber-Fraud Telemetry Report
-- video_worker.py & cloud_sync.py — Offloaded 720p Short-Video Renderer & 30-min Autonomous Sync
+- **Live Web Hub:** https://devanshshukla938.github.io/RakshaNet/
+- **Edge WAF Gateway:** https://rakshanet-edge.devanshshukla938.workers.dev
+- **Origin API (FastAPI):** https://rakshanet-8ldu.onrender.com
 
-## Telegram Commands (@rakshanet_devansh_bot)
-- /verify or send any text/URL/photo/video/audio/.apk
-- /ctradar — Pre-Attack crt.sh Lookalike SSL Radar
-- /guard — Telegram Group Auto-Guard Setup
-- /takedown <url> — 1-Click 1930 / I4C / CERT-In / IT Rules 2021 Packet
-- /certin — Live CERT-In + NCIIPC Sector Advisories
-- /warfare [video_url] — Narrative Radar & Video Forensics
-- /counter <claim> — EN/HI Counter-Kit & X Community Note
-- /hygiene <domain> — SMB SSL/SPF/DMARC/DPDP Audit
-- /panic | /voice <text> | /dns — Digital Arrest Shield, Hindi Voice & 1-Min Private DNS
-- /brand <name> [domain] | /report — B2B Brand Shield & Monthly Telemetry Report
+---
 
-## Running Unit Tests
-    ./venv/bin/python3 -m unittest discover -s tests -v
+## Verified Benchmark Results (500-Message Brutal Evaluation)
+
+Rather than claiming unverified accuracy, RakshaNet is benchmarked against `benchmarks/eval_dataset.jsonl` — **500 unique Indian messages** (250 scams across 10 attack vectors including obfuscated evasion like `K.Y.C` / `D1g1tal Arr3st`, and 250 safe messages including genuine Bank OTPs, UPI alerts, and RBI/Police/Bank cyber-awareness advisories as hard negatives).
+
+| Metric | Baseline Engine | Upgraded Engine | Target Gate |
+|---|---:|---:|---:|
+| **Recall (`risk_score >= 40`)** | 32.40% (81/250) | **98.80% (247/250)** | `>= 95.0%` |
+| **Precision (`risk_score >= 40`)** | 83.51% | **100.00% (0 FP)** | `>= 95.0%` |
+| **False-Positive Rate (FPR)** | 6.40% (16/250) | **0.00% (0/250)** | `<= 0.5%` |
+| **F1 Score (`>= 40`)** | 46.69% | **99.40%** | — |
+| **p50 / p95 Latency** | 0.090 / 0.121 ms | **0.156 / 0.239 ms** | `< 2.0 ms` |
+| **Sustained 1-Core Throughput** | 8,242 req/s | **4,432.6 req/s** | `> 1,000 req/s` |
+| **8-Thread Concurrent Throughput** | 11,064 req/s | **6,029.2 req/s** | `1000/1000 OK` |
+| **Peak Traced Memory (2,000 reqs)** | 0.01 MB | **0.01 MB** | Zero leak |
+| **Adversarial ReDoS (10KB payload)** | 4.796 ms | **12.971 ms max** | `< 50 ms` |
+
+Full per-category breakdown and misclassified edge cases are published in [`benchmarks/BENCHMARK_REPORT.md`](benchmarks/BENCHMARK_REPORT.md).
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    U["Citizen / WhatsApp / B2B Client"] --> CF["Cloudflare Edge WAF (Rate Limit & Bot Filter)"]
+    U --> GH["GitHub Pages Static Hub (docs/index.html + jsQR)"]
+    GH -->|"On-device QR Decode"| GH
+    GH -->|"GET /v1/check & POST /v1/*"| CF
+    CF --> API["Render FastAPI Origin (512MB RAM)"]
+    WA["Meta WhatsApp Cloud API (v21.0)"] -->|"HMAC-SHA256 Webhook"| API
+    API --> S1["scam_shield.py (<0.3ms p95)"]
+    API --> S2["deepfake_shield.py (Audio/Voice/Video)"]
+    API --> S3["owasp_lite_scanner.py (Passive Header/TLS Audit)"]
+    API --> S4["pii_hygiene.py (DPDP Act Redaction)"]
+    API --> S5["evidence_packet.py (1930 Cybercrime Kit)"]
+    GHA["GitHub Actions (6h Threat Sync + 14m Keep-Alive)"] -->|"blocklist.json / dns_blocklist.txt"| GH
+    GHA -->|"GET /health"| API
+```
+
+---
+
+## Key Engineering Decisions & Trade-Offs
+
+1. **Deterministic Sub-Millisecond Hot Path (512MB RAM Constraint):**
+   Running local transformer/LLM inference on a 512MB free-tier container causes OOM kills and 2–5s latency spikes. `scam_shield.py` pre-compiles weighted Bharat-first regex signatures at import time, runs an adversarial evasion normalizer (`K.Y.C` -> `KYC`, `D1g1tal` -> `Digital`, zero-width stripping), and applies context-aware damping for genuine Bank OTPs and official RBI/Police advisories — achieving **98.80% recall** and **0.00% FPR** in **0.239 ms p95**.
+2. **Privacy-First On-Device QR Inspection:**
+   In `docs/shield_ui.js`, UPI QR screenshots are decoded locally in the browser using `jsQR` (with Safari-safe canvas scaling) so sensitive payment screenshots never leave the user's device; only extracted `upi://pay` parameters are audited.
+3. **DPDP Act PII Redaction & Security Hardening:**
+   - Automatic masking of Aadhaar, PAN, and sensitive identifiers via `pii_hygiene.py`.
+   - Strict `createElement` + `textContent` DOM rendering in `docs/index.html` (zero `innerHTML` sinks).
+   - SSRF URL validation, prompt-injection sanitization, API rate limiting, HMAC webhook signature checks, and security headers verified by `tests/test_rakshanet_v2.py`.
+4. **Cold-Start Mitigation on Free-Tier Hosting:**
+   `.github/workflows/keep_alive.yml` pings `/health` every 14 minutes so live demos and WhatsApp webhook responses remain warm.
+
+---
+
+## Core Modules
+
+- `scam_shield.py` — Bharat-first scam classifier, adversarial normalizer, IOC extractor (UPI IDs, phone numbers, URLs, INR amounts), and 1930/Chakshu alert formatter.
+- `api_v1_routes.py` & `main.py` — FastAPI server handling `/v1/check`, `/v1/citizen/*`, `/v1/b2b/*`, and Meta WhatsApp Cloud API (`v21.0`) text + voice/audio/video deepfake checks.
+- `deepfake_shield.py` — Media forensics check wired into `/v1/citizen/deepfake-check` and WhatsApp incoming media.
+- `owasp_lite_scanner.py` — Passive security header, TLS, and misconfiguration scanner for web endpoints.
+- `ocs/` — static GitHub Pages defense hub, 4-tab Shield UI (`Scam Check`, `UPI QR Check`, `OWASP Audit`, `1930 Evidence Kit`), Public Audit Ledger, and open threat feeds (`blocklist.json`, `dns_blocklist.txt`).
+- `benchmarks/` — Reproducible 500-message dataset generator, accuracy/capacity/ReDoS runner, and generated report card.
+
+---
+
+## Reproduce Locallly (Tests & Benchmark)
+
+```bash
+git clone https://github.com/DEVANSHSHUKLA938/RakshaNet.git
+cd RakshaNet
+python3 -m venv venv
+./venv/bin/pip install -r requirements.txt
+
+# Run all 36 unit, OWASP security, and accuracy/latency regression tests
+./venv/bin/python3 -m unittest discover -s tests -v
+
+# Run full 500-message accuracy + 2,000-req capacity + ReDoS stress benchmark
+./venv/bin/python3 benchmarks/run_benchmark.py
+```
