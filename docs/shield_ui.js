@@ -160,6 +160,39 @@
   const upiRes = el("div", { className: "rn-result" });
   upiBtn.addEventListener("click", () => callShield("/v1/citizen/upi-qr-check", { uri: upiInput.value }, upiRes, upiBtn));
   upiRow.appendChild(upiBtn);
+  const qrFile = el("input", { id: "rn-qr-file-input", type: "file", accept: "image/*", style: "display:none;" });
+  const qrFileBtn = el("button", { className: "rn-tab-btn", type: "button" }, "📷 Scan QR Photo (On-Device)");
+  qrFileBtn.addEventListener("click", () => qrFile.click());
+  qrFile.addEventListener("change", async () => {
+    const file = qrFile.files && qrFile.files[0];
+    if (!file) return;
+    if (!("BarcodeDetector" in window)) {
+      upiRes.className = "rn-result show warn";
+      upiRes.textContent = "This browser does not support built-in BarcodeDetector. Please use Chrome/Android or paste the upi:// link directly.";
+      return;
+    }
+    try {
+      upiRes.className = "rn-result show warn";
+      upiRes.textContent = "Scanning QR locally on your device (zero upload)...";
+      const bmp = await createImageBitmap(file);
+      const detector = new BarcodeDetector({ formats: ["qr_code"] });
+      const codes = await detector.detect(bmp);
+      if (!codes || !codes.length || !codes[0].rawValue) {
+        upiRes.className = "rn-result show warn";
+        upiRes.textContent = "No QR code detected in this image. Try a clearer crop or paste the upi:// link.";
+        return;
+      }
+      upiInput.value = codes[0].rawValue;
+      callShield("/v1/citizen/upi-qr-check", { uri: upiInput.value }, upiRes, upiBtn);
+    } catch (e) {
+      upiRes.className = "rn-result show danger";
+      upiRes.textContent = "Could not read QR image locally: " + (e && e.message ? e.message : "unknown error");
+    } finally {
+      qrFile.value = "";
+    }
+  });
+  upiRow.appendChild(qrFileBtn);
+  upiRow.appendChild(qrFile);
   pUpi.appendChild(upiInput);
   pUpi.appendChild(upiRow);
   pUpi.appendChild(upiRes);
