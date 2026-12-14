@@ -1,0 +1,67 @@
+name: RakshaNet DevSecOps Security CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-bandit-security:
+    name: Unit Tests & Bandit SAST
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies and Bandit
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install bandit
+
+      - name: Run RakshaNet Unit & OWASP Security Test Suite
+        run: |
+          python -m unittest discover -s tests -v
+
+      - name: Bandit Strict High-Severity Gate (v3.0 Security Modules)
+        run: |
+          bandit -lll -ii prompt_guard.py owasp_middleware.py ai_router.py health_monitor.py
+
+      - name: Bandit Full-Repo Advisory Security Report
+        run: |
+          bandit -r . -x ./tests,./venv,./.venv -ll || true
+
+  trivy-vuln-and-secret-scan:
+    name: Trivy Vulnerability & Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy Filesystem Security Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          scanners: "vuln,secret,misconfig"
+          severity: "CRITICAL,HIGH"
+          skip-dirs: "tests,venv,.venv"
+          format: "table"
+          exit-code: "0"
