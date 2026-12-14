@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B2B Threat Intelligence API Docs — RakshaNet India 3.0</title>
+  <style>
+    body { margin: 0; background: #ffffff; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.65; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 24px 18px 64px; }
+    .top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 24px; flex-wrap: wrap; gap: 10px; }
+    .brand { font-size: 18px; font-weight: 800; color: #0f172a; text-decoration: none; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { padding: 7px 13px; border-radius: 999px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; text-decoration: none; font-size: 13px; font-weight: 600; }
+    h1 { font-size: 32px; margin: 0 0 8px; }
+    h2 { font-size: 20px; margin: 28px 0 10px; }
+    .pledge { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 14px 16px; border-radius: 12px; font-size: 14px; margin: 16px 0 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 16px 0 28px; }
+    .card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; background: #ffffff; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .price { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+    .code { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-x: auto; }
+    footer { margin-top: 42px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #64748b; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="./index.html">🛡️ RakshaNet India 3.0</a>
+      <nav class="nav">
+        <a class="pill" href="./index.html">Defense Hub</a>
+        <a class="pill" href="./shiksha.html">Cyber Shiksha</a>
+        <a class="pill" href="./privacy.html">DPDP Privacy</a>
+      </nav>
+    </header>
+
+    <h1>B2B Threat Intelligence API &amp; Open Feeds</h1>
+    <p>Integrate Bharat-first Digital Arrest, UPI QR Fraud, Malicious APK, and Phishing Domain intelligence into your fintech, UPI app, or enterprise security pipeline.</p>
+
+    <div class="pledge">
+      <strong>Citizens Free Forever Pledge:</strong> Every RakshaNet citizen tool (Website Hub, WhatsApp/Telegram Bots, Chrome Extension v2, Private DNS Blocklist &amp; 2-Min Cyber Shiksha) is <strong>₹0 forever</strong>. Optional B2B API tiers exist purely to fund cloud scaling.
+    </div>
+
+    <h2>Sustainability &amp; API Tiers</h2>
+    <section class="grid">
+      <div class="card">
+        <h3>Community &amp; Citizens</h3>
+        <div class="price">₹0 Forever</div>
+        <p>60 req/min • Public <code>blocklist.json</code> &amp; <code>dns_blocklist.txt</code> • All citizen defense shields.</p>
+      </div>
+      <div class="card">
+        <h3>Startup B2B</h3>
+        <div class="price">600 req/min</div>
+        <p>Hashed API Key • Scam Message, UPI QR &amp; Passive OWASP Header APIs • Automatic DPDP PII redaction.</p>
+      </div>
+      <div class="card">
+        <h3>Enterprise &amp; Fintech</h3>
+        <div class="price">3,000 req/min</div>
+        <p>Dedicated threat feed webhooks • Crowdsourced Pan-India Red Flag lookup • Priority SLA.</p>
+      </div>
+    </section>
+
+    <h2>1. Open 6h Threat-Intelligence Feeds (No Key Required)</h2>
+    <pre class="code"># Live Phishing &amp; Malware JSON Feed (URLHaus + OpenPhish + CERT-In)
+curl -s https://devanshshukla938.github.io/RakshaNet/blocklist.json
+
+# AdGuard / Private DNS Blocklist
+curl -s https://devanshshukla938.github.io/RakshaNet/dns_blocklist.txt</pre>
+
+    <h2>2. Authenticated B2B Scam &amp; UPI QR Endpoints</h2>
+    <pre class="code"># Bharat-First Scam Check (Auto-scrubs Aadhaar/PAN PII)
+curl -X POST https://rakshanet-edge.devanshshukla938.workers.dev/v1/b2b/scam-check \
+  -H "Content-Type: application/json" \
+  -H "X-RakshaNet-API-Key: rn_b2b_YOUR_KEY" \
+  -d '{"text": "Enter UPI PIN to receive OLX refund", "lang": "en"}'
+
+# UPI QR Fraud Decoder
+curl -X POST https://rakshanet-edge.devanshshukla938.workers.dev/v1/b2b/upi-qr-check \
+  -H "Content-Type: application/json" \
+  -H "X-RakshaNet-API-Key: rn_b2b_YOUR_KEY" \
+  -d '{"uri": "upi://pay?pa=scam@ybl&amp;pn=Cashback&amp;am=5000&amp;tn=Refund"}'</pre>
+
+    <footer>
+      <span>🛡️ RakshaNet India 3.0 — Pan-India Cyber &amp; Truth Shield</span>
+      <span>Built &amp; Maintained Solo by <strong>Devansh Shukla</strong></span>
+    </footer>
+  </div>
+</body>
+</html>
