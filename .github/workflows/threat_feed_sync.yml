@@ -1,0 +1,43 @@
+name: RakshaNet 6h Threat-Feed Auto-Sync
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: threat-feed-sync
+  cancel-in-progress: true
+
+jobs:
+  sync-threat-feeds:
+    name: Sync URLHaus, OpenPhish & CERT-In Feeds
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Live Threat-Feed Sync
+        run: |
+          python threat_feed_sync.py --live
+
+      - name: Commit and Push Updated Blocklists (If Changed)
+        run: |
+          if [ -n "$(git status --porcelain docs/blocklist.json docs/dns_blocklist.txt)" ]; then
+            git config user.name "RakshaNet ThreatSync Bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add docs/blocklist.json docs/dns_blocklist.txt
+            git commit -m "chore(threat-intel): Auto-sync URLHaus, OpenPhish & CERT-In blocklists"
+            git push
+          else
+            echo "No blocklist changes detected."
+          fi
