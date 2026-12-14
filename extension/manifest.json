@@ -1,10 +1,29 @@
 {
   "manifest_version": 3,
-  "name": "RakshaNet India — Zero-Search Cyber Shield",
-  "version": "1.0.0",
-  "description": "Auto-blocks Indian banking/UPI phishing domains & Trojan APKs via RakshaNet Edge Blocklist. Built by Devansh Shukla.",
-  "permissions": ["declarativeNetRequest", "alarms", "storage"],
-  "host_permissions": ["https://rakshanet-edge.devanshshukla938.workers.dev/*"],
-  "background": { "service_worker": "background.js" },
-  "action": { "default_popup": "popup.html", "default_title": "RakshaNet Shield" }
+  "name": "RakshaNet India 3.0 — Live Cyber & Scam Shield",
+  "version": "2.0.0",
+  "description": "Real-time Bharat-first scam, UPI QR, APK malware & phishing warning shield for WhatsApp Web, Gmail & YouTube. Built solo by Devansh Shukla.",
+  "author": "Devansh Shukla",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": [
+    "https://devanshshukla938.github.io/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "RakshaNet India Shield"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.whatsapp.com/*",
+        "https://mail.google.com/*",
+        "https://www.youtube.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
 }

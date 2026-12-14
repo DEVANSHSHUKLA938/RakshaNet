@@ -1,34 +1,32 @@
-const BLOCKLIST_API = "https://rakshanet-edge.devanshshukla938.workers.dev/api/blocklist";
+// RakshaNet India 3.0 — Chrome Extension v2 Background Sync Worker
+// Author: Devansh Shukla (Solo Architect, RakshaNet India)
 
-async function syncEdgeBlocklist() {
+const BLOCKLIST_URL = "https://devanshshukla938.github.io/RakshaNet/blocklist.json";
+const ALARM_NAME = "rakshanet_blocklist_sync";
+
+async function syncBlocklist() {
   try {
-    const res = await fetch(BLOCKLIST_API);
-    if (!res.ok) return;
-    const data = await res.json();
-    const entries = data.entries || [];
-    const domains = new Set();
-    for (const e of entries) {
-      const m = (e.summary || "").match(/([a-z0-9.-]+\.[a-z]{2,})/ig);
-      if (m) m.forEach((d) => { if (!d.includes("gov.in") && !d.includes("nic.in")) domains.add(d.toLowerCase()); });
-    }
-    const existing = await chrome.declarativeNetRequest.getDynamicRules();
-    const removeIds = existing.map((r) => r.id);
-    const addRules = Array.from(domains).slice(0, 200).map((dom, idx) => ({
-      id: idx + 1,
-      priority: 1,
-      action: { type: "redirect", redirect: { extensionPath: "/blocked.html" } },
-      condition: { urlFilter: `||${dom}`, resourceTypes: ["main_frame"] }
-    }));
-    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: removeIds, addRules });
-    await chrome.storage.local.set({ blockedCount: addRules.length, lastSync: new Date().toLocaleTimeString() });
-  } catch (_) {}
+    const resp = await fetch(BLOCKLIST_URL, { cache: "no-store" });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const domains = Array.isArray(data.domains) ? data.domains.slice(0, 5000) : [];
+    await chrome.storage.local.set({
+      rakshanet_blocklist: domains,
+      rakshanet_updated_ist: data.updated_at_ist || new Date().toISOString(),
+      rakshanet_total_domains: domains.length
+    });
+  } catch (_err) {
+    // Offline or network hiccup — retain last cached blocklist silently
+  }
 }
 
 chrome.runtime.onInstalled.addListener(() => {
-  syncEdgeBlocklist();
-  chrome.alarms.create("rn_sync", { periodInMinutes: 15 });
+  chrome.alarms.create(ALARM_NAME, { periodInMinutes: 360 });
+  syncBlocklist();
 });
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "rn_sync") syncEdgeBlocklist(); });
-chrome.runtime.onMessage.addListener((msg, _s, sendResponse) => {
-  if (msg && msg.type === "SYNC_NOW") { syncEdgeBlocklist().then(() => sendResponse({ ok: true })); return true; }
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === ALARM_NAME) {
+    syncBlocklist();
+  }
 });

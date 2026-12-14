@@ -1,9 +1,42 @@
-<!doctype html>
-<html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;width:290px;padding:14px;margin:0;background:#fff;color:#0f172a}
-h3{margin:0 0 8px;font-size:16px}input{width:100%;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin:6px 0}
-button{width:100%;padding:8px;border:0;border-radius:8px;background:#0f172a;color:#fff;font-weight:600;cursor:pointer;margin-top:4px}
-.meta{font-size:12px;color:#475569;margin-top:8px}</style></head>
-<body><h3>RakshaNet Shield</h3><div class="meta" id="st">Loading Edge status...</div>
-<input id="u" placeholder="Check URL (e.g. https://...)"/><button id="chk">Check URL via /v1/check</button>
-<div class="meta" id="res"></div><button id="sync" style="background:#334155;margin-top:8px">Sync Edge Blocklist</button>
-<script src="popup.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>RakshaNet India Shield</title>
+  <style>
+    body { width: 300px; margin: 0; padding: 14px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #ffffff; color: #0f172a; }
+    .hdr { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 10px; }
+    .title { font-size: 15px; font-weight: 700; }
+    .badge { background: #dcfce7; color: #166534; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 12px; }
+    .stat { font-weight: 700; color: #0f172a; }
+    .btn { display: block; text-align: center; background: #0f172a; color: #ffffff; text-decoration: none; padding: 9px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-top: 8px; }
+    .foot { margin-top: 10px; font-size: 11px; color: #64748b; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="title">🛡️ RakshaNet India 3.0</div>
+    <span class="badge">ACTIVE</span>
+  </div>
+  <div class="card">
+    <div>Protected Surfaces: <span class="stat">WhatsApp Web • Gmail • YouTube</span></div>
+    <div style="margin-top:6px;">Synced Phishing Domains: <span id="domCount" class="stat">Loading...</span></div>
+    <div style="margin-top:4px;">Live Scam Warnings Shown: <span id="alertCount" class="stat">0</span></div>
+  </div>
+  <div class="card" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;">
+    <strong>Cyber Fraud Emergency?</strong><br />
+    Call <strong>1930</strong> immediately or report at <strong>cybercrime.gov.in</strong>
+  </div>
+  <a class="btn" href="https://devanshshukla938.github.io/RakshaNet/" target="_blank" rel="noopener noreferrer">Open RakshaNet Defense Hub →</a>
+  <div class="foot">100% Local Privacy • Free Forever • Solo by Devansh Shukla</div>
+  <script>
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get(["rakshanet_total_domains", "rakshanet_alerts_blocked"], (r) => {
+        document.getElementById("domCount").textContent = String(r.rakshanet_total_domains || 0);
+        document.getElementById("alertCount").textContent = String(r.rakshanet_alerts_blocked || 0);
+      });
+    }
+  </script>
+</body>
+</html>
