@@ -1897,7 +1897,34 @@ if os.environ.get("PORT"):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(data)
+        def do_OPTIONS(self):
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-RakshaNet-API-Key")
+            self.end_headers()
+
         def do_POST(self):
+            v1_path = self.path.split("?")[0]
+            if v1_path.startswith("/v1/"):
+                import json as _v1_json
+                from api_v1_routes import MAX_V1_BODY_BYTES, dispatch_v1_post
+                try:
+                    raw_len = int(self.headers.get("Content-Length", "0") or "0")
+                except ValueError:
+                    raw_len = 0
+                if raw_len > MAX_V1_BODY_BYTES:
+                    self._send_json({"ok": False, "error": "Payload too large"}, code=413)
+                    return
+                raw_bytes = self.rfile.read(max(0, raw_len)) if raw_len > 0 else b"{}"
+                try:
+                    body_obj = _v1_json.loads(raw_bytes.decode("utf-8", errors="ignore") or "{}")
+                except Exception:
+                    self._send_json({"ok": False, "error": "Invalid JSON body"}, code=400)
+                    return
+                code, resp = dispatch_v1_post(v1_path, dict(self.headers), body_obj)
+                self._send_json(resp, code=code)
+                return
             if self.path.split("?")[0] == "/health":
                 import json as _hj, os as _ho, threading as _ht
                 _su = bool((_ho.environ.get("SUPABASE_URL", "") or "").strip())
