@@ -221,7 +221,7 @@ body{background:#ffffff !important;}
     <button onclick="rnSetCat('VIDEO')" style="padding:5px 11px;border-radius:99px;border:1px solid #0284c7;background:#fff;color:#0284c7;font-size:12px;font-weight:700;cursor:pointer;">Video Checks</button>
   </div>
   <input id="rn-filter" oninput="rnRenderLedger()" type="text" placeholder="Search by Case ID (RN-...) or keyword..." style="width:100%;padding:9px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:13px;margin-bottom:10px;">
-  <div id="rn-ledger" style="max-height:240px;overflow-y:auto;font-size:13px;color:#1e293b;border:1px solid #e2e8f0;border-radius:6px;background:#ffffff;">Loading live ledger...</div>
+  <div id="rn-ledger" style="max-height:460px;overflow-y:auto;padding:10px;font-size:13px;color:#1e293b;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">Loading live ledger...</div>
   
 <div id="rn-india-monitor" style="margin:14px 0;padding:14px 16px;background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid #c8102e;border-radius:3px;">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
@@ -401,9 +401,99 @@ async function rnVerify() {
 function rnRenderLedger() {
   const f = (document.getElementById("rn-filter").value || "").toLowerCase();
   const el = document.getElementById("rn-ledger");
-  const list = _rnRows.filter(x => { const s = (x.summary + " " + x.case_id + " " + x.verdict).toUpperCase(); const catOk = _rnCat==="ALL" || (_rnCat==="VIDEO" ? (s.includes("FORENSIC")||s.includes("YOUTUBE")) : s.includes(_rnCat)); return catOk && s.toLowerCase().includes(f); });
-  if (!list.length) { el.innerHTML = "<div style='padding:10px;color:#64748b;'>No verified cases recorded yet.</div>"; return; }
-  el.innerHTML = list.map(x => `<div style="padding:10px 12px;border-bottom:1px solid #e2e8f0;"><strong>${(x.verdict||"").replace(/</g,"&lt;")}</strong> &mdash; ${(x.summary||"").replace(/</g,"&lt;")} ${x.proof ? `<a href="${x.proof}" target="_blank" style="color:#1e3a5f;font-weight:600;">[Proof]</a>` : ""}</div>`).join("");
+  while (el.firstChild) el.removeChild(el.firstChild);
+  const list = _rnRows.filter(x => {
+    const s = ((x.summary || "") + " " + (x.case_id || "") + " " + (x.verdict || "")).toLowerCase();
+    const catOK = _rnCat === "ALL" || (_rnCat === "VIDEO" ? (s.includes("forensic") || s.includes("youtube")) : s.includes(_rnCat.toLowerCase()));
+    return catOK && s.includes(f);
+  });
+  if (!list.length) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "padding:14px;color:#64748b;text-align:center;";
+    empty.textContent = "No verified cases recorded yet.";
+    el.appendChild(empty);
+    return;
+  }
+  const stylesFor = (v) => {
+    const u = (v || "").toUpperCase();
+    if (u.includes("FAKE")) return { border: "#dc2626", bg: "#fef2f2", fg: "#b91c1c" };
+    if (u.includes("CYBER")) return { border: "#7c3aed", bg: "#f5f3ff", fg: "#6d28d9" };
+    if (u.includes("NARRATIVE")) return { border: "#1d4ed8", bg: "#eff6ff", fg: "#1e40af" };
+    if (u.includes("MISLEAD")) return { border: "#d97706", bg: "#fffbeb", fg: "#b45309" };
+    return { border: "#15803d", bg: "#f0fdf4", fg: "#166534" };
+  };
+  list.forEach(x => {
+    const verdict = (x.verdict || "INFO").trim();
+    const st = stylesFor(verdict);
+    const card = document.createElement("div");
+    card.style.cssText = `background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid ${st.border};border-radius:10px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,0.04);`;
+
+    const top = document.createElement("div");
+    top.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;";
+
+    const leftBadges = document.createElement("div");
+    leftBadges.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:6px;";
+
+    const vBadge = document.createElement("span");
+    vBadge.style.cssText = `font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:${st.bg};color:${st.fg};border:1px solid ${st.border}33;`;
+    vBadge.textContent = verdict;
+    leftBadges.appendChild(vBadge);
+
+    let bodyTxt = (x.summary || "").trim();
+    const tagMatch = bodyTxt.match(/^\[([^\]]+)\]\s*(.*)$/);
+    if (tagMatch) {
+      const tBadge = document.createElement("span");
+      tBadge.style.cssText = "font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#334155;";
+      tBadge.textContent = tagMatch[1];
+      leftBadges.appendChild(tBadge);
+      bodyTxt = tagMatch[2].trim();
+    }
+
+    const meta = document.createElement("span");
+    meta.style.cssText = "font-size:11px;color:#64748b;";
+    meta.textContent = [x.case_id, x.created_at].filter(Boolean).join(" • ");
+
+    top.appendChild(leftBadges);
+    if (meta.textContent) top.appendChild(meta);
+    card.appendChild(top);
+
+    const splitMatch = bodyTxt.match(/^(.*?)(?:\s*\|\s*|\n+)(Reality|Counter|Fact|Explanation|Fix)\s*:\s*(.+)$/i);
+    if (splitMatch) {
+      const claimDiv = document.createElement("div");
+      claimDiv.style.cssText = "font-size:13px;font-weight:600;color:#0f172a;line-height:1.45;margin-bottom:6px;";
+      claimDiv.textContent = splitMatch[1].trim();
+      card.appendChild(claimDiv);
+
+      const realDiv = document.createElement("div");
+      realDiv.style.cssText = "font-size:12.5px;color:#1e293b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;line-height:1.45;";
+      const lbl = document.createElement("strong");
+      lbl.textContent = splitMatch[2] + ": ";
+      realDiv.appendChild(lbl);
+      realDiv.appendChild(document.createTextNode(splitMatch[3].trim()));
+      card.appendChild(realDiv);
+    } else {
+      const mainDiv = document.createElement("div");
+      mainDiv.style.cssText = "font-size:13px;color:#0f172a;line-height:1.5;";
+      mainDiv.textContent = bodyTxt;
+      card.appendChild(mainDiv);
+    }
+
+    const proofUrl = (x.proof || "").trim();
+    if (/^https?:\/\//i.test(proofUrl)) {
+      const foot = document.createElement("div");
+      foot.style.cssText = "margin-top:8px;display:flex;justify-content:flex-end;";
+      const link = document.createElement("a");
+      link.href = proofUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.style.cssText = "font-size:11.5px;font-weight:600;color:#1e3a5f;text-decoration:none;background:#eff6ff;padding:3px 10px;border-radius:6px;border:1px solid #bfdbfe;";
+      link.textContent = "View Source / Proof \u2197";
+      foot.appendChild(link);
+      card.appendChild(foot);
+    }
+
+    el.appendChild(card);
+  });
 }
 async function rnLoadLedger() {
   try {
