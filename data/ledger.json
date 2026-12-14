@@ -1,0 +1,58 @@
+[
+  {
+    "case_id": "AUTO",
+    "verdict": "CYBER THREAT",
+    "summary": "[CYBER THREAT] Claim: CBI launches pan-India crackdown on AI-enabled fintech cyber fraud, arrests three in nine-state raids (via Telegraph India)",
+    "proof": "https://factcheck.pib.gov.in/",
+    "ts": 1797133996
+  },
+  {
+    "case_id": "AUTO",
+    "verdict": "FAKE",
+    "summary": "[NARRATIVE COUNTER] Claim: \"Kumaraswamy misleading on Mekedatu issue\": Karnataka CM Shivakumar (via https://www.indiagazette.com/)",
+    "proof": "https://factcheck.pib.gov.in/",
+    "ts": 1797133980
+  },
+  {
+    "case_id": "AUTO",
+    "verdict": "FAKE",
+    "summary": "[RAW VIRAL MONITOR] Claim: Fact Check: No, 2024 Lok Sabha Poll Dates Not Out Yet, Fake \u2018Schedule\u2019 Viral On Whatsapp (via Newschecker)",
+    "proof": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPWGxEQVNSa2ZDOUwteVktNFJLdWpMeWZYcXZsWnUxZ1NiNzRRZWZMeFp4MW93OWNiVkVEcDZFT3dFb3NObGlRV3U1WGhGRWlfQU1YbEJrcF9wREZfUmZ3YkhfX0hOUjV2bHFxeG1qNVNrRzBTVlFLX21vMUJYRTNyOTc1Y3VHTzM3VXR3eDF2Z2hyT1FWTlplSjZSU3lXRW91cWxIY0p6cmY?oc=5",
+    "ts": 1797071697
+  },
+  {
+    "case_id": "AUTO",
+    "verdict": "CYBER THREAT",
+    "summary": "[CYBER THREAT] Claim: 675 SIM cards, just 3 phones: 61 held in pan-India cyber fraud racket (via The Times of India)",
+    "proof": "https://factcheck.pib.gov.in/",
+    "ts": 1797071684
+  },
+  {
+    "case_id": "AUTO",
+    "verdict": "CYBER THREAT",
+    "summary": "[CYBER THREAT] Claim: Cutting Off the Controllers: India's Next Step in Cyber-Fraud Enforcement (via orfonline.org)",
+    "proof": "https://factcheck.pib.gov.in/",
+    "ts": 1797071674
+  },
+  {
+    "case_id": "AUTO",
+    "verdict": "FAKE",
+    "summary": "[FACT-CHECK] Claim: PIB Fact Check Debunks Fake Video Showing Indian Air Chief Ashutosh Dixit (via News On AIR)",
+    "proof": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPTGFQVEVDWUxyVmNiSmZSZEFmREJyRXEtOV9kcUZYWmFXYlhqZFdFX3VYeW0xRjhzN1luQ01OSkp4bDNNUUhUZHoybTkwSWhaZmt3S0hNVmMtekpnUERpaGN4QnFEVm1QdjU4bTh6eUxBMnVzZDdka05rTzViTTI4Z2d2NVk5V1pIeElhTm5pVnc1Zy1sbFJvVVduLUFqWi1Y?oc=5",
+    "ts": 1797071665
+  },
+  {
+    "case_id": "AUTO",
+    "verdict": "FAKE",
+    "summary": "[FACT-CHECK] Claim: PIB Fact check warns against fake claims on new currency notes, says no RBI announcement (via bfsi.economictimes.indiatimes.com)",
+    "proof": "https://factcheck.pib.gov.in/",
+    "ts": 1797071656
+  },
+  {
+    "case_id": "AUTO",
+    "verdict": "FAKE",
+    "summary": "[NARRATIVE COUNTER] Claim: Jammu Kashmir: Three Booked for Sharing Old, Misleading Hospital Videos, Says Health Minister (via Kashmir Life)",
+    "proof": "https://factcheck.pib.gov.in/",
+    "ts": 1797071641
+  }
+]

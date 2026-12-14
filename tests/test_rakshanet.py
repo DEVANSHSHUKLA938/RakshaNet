@@ -1,3 +1,4 @@
+from pathlib import Path
 import ast
 import json
 import os
@@ -107,11 +108,11 @@ class TestRakshaNet(unittest.TestCase):
 
     def test_12_frontend_timeout_and_strict_rls(self):
         import re
-        html = open("docs/index.html", "r", encoding="utf-8").read()
+        html = Path("docs/index.html").read_text(encoding="utf-8")
         self.assertIn("AbortController", html)
         self.assertIn("rnToast(", html)
         self.assertIsNone(re.search(r'(?<![a-zA-Z0-9_.])alert\(', html))
-        sql = open("supabase_step32_rls_strict.sql", "r", encoding="utf-8").read()
+        sql = Path("supabase_step32_rls_strict.sql").read_text(encoding="utf-8")
         self.assertIn("ledger_anon_read_only", sql)
         self.assertIn("ledger_service_role_all", sql)
 
