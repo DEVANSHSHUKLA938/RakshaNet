@@ -256,6 +256,47 @@ def extract_iocs(text: str) -> Dict[str, List[str]]:
     }
 
 
+
+# --- Multi-Language Native Script & Hinglish Edge-Case Rules ---
+_MULTILINGUAL_SCAM_RULES = [
+    ("DIGITAL_ARREST", 55, re.compile(
+        r"(?:dhbvn|uhbvn|bijli\s*vibhag|bijli\s*kat|bill\s*update\s*failed|"
+        r"बिजली.{0,25}(?:बिल|कनेक्शन|अपडेट|काट)|वीज.{0,25}(?:बिल|कनेक्शन|बंद)|"
+        r"বিদ্যুৎ\s*বিল|மின்சார.{0,20}பில்|విద్యుత్\s*బిల్లు|కరెంట్\s*కట్|"
+        r"ਬਿੱਲ\s*ਪੈਂਡਿੰਗ|ਲਾਈਟ\s*ਕੱਟ|ਕੱਟ\s*ਦਿੱਤੀ\s*ਜਾਵੇਗੀ)",
+        re.IGNORECASE,
+    ), "Urgent electricity/utility disconnection or fake bill payment lure"),
+    ("DIGITAL_ARREST", 65, re.compile(
+        r"(?:डिजिटल\s*अरेस्ट|मनी\s*लॉन्ड्रिंग|वारंट\s*जारी|सीबीआई.{0,25}बोल\s*रहे|"
+        r"स्काइप\s*वीडियो\s*कॉल|আধার.{0,20}মামলা|ডিজিটাল\s*অ্যারেস্ট)",
+        re.IGNORECASE,
+    ), "Regional-script Digital Arrest / fake law-enforcement coercion"),
+    ("IMPERSONATION_BANK_KYC", 55, re.compile(
+        r"(?:खाता\s*बंद|ब्लॉक\s*हो\s*जाएगा|तुरंत.{0,20}(?:भरें|अपडेट|भरा)|तात्काळ.{0,20}भरा|"
+        r"বন্ধ\s*হয়ে\s*যাবে|ব্লক\s*হবে|আপডেট\s*করুন|"
+        r"காலாவதியாகிவிட்டது|முடக்கப்படும்|உடனடியாக.{0,20}அப்டேட்|"
+        r"పెండింగ్‌లో\s*ఉంది|వెంటనే.{0,20}చెల్లించండి|ఖాతా\s*బ్లాక్|"
+        r"બંધ\s*થઈ\s*જશે|તરત\s*જ.{0,20}અપડેટ|OTP\s*શેર|"
+        r"ਤੁਰੰਤ.{0,20}ਭਰੋ|ਖਾਤਾ\s*ਬੰਦ|"
+        r"ಅವಧಿ\s*ಮುಗಿದಿದೆ|ಖಾತೆ\s*ಬ್ಲಾಕ್|ತಕ್ಷಣ\s*ಅಪ್‌ಡೇಟ್|"
+        r"കാലഹരണപ്പെട്ടു|അക്കൗണ്ട്\s*ബ്ലോക്ക്|ഉടൻ\s*അപ്‌ഡേറ്റ്|"
+        r"ବନ୍ଦ\s*ହୋଇଯିବ|ଅପଡେଟ୍\s*କରନ୍ତୁ|ଆକାଉଣ୍ଟ\s*ବ୍ଲକ୍|"
+        r"بند\s*ہو\s*جائے\s*گا|فوری.{0,20}اپڈیٹ|اکاؤنٹ\s*بلاک)",
+        re.IGNORECASE,
+    ), "Regional-script urgent KYC/account block/payment threat"),
+    ("FAKE_JOB_TASK_SMS", 55, re.compile(
+        r"(?:berozgari\s*bhatta|pm\s*yojana|approve\s*hua\s*hai.{0,40}fee|"
+        r"registration\s*fee\s*rs\s*\d+)",
+        re.IGNORECASE,
+    ), "Fake government scheme / bhatta registration fee lure"),
+]
+
+_RE_NATIVE_SAFE_ADVISORY = re.compile(
+    r"(?:साझा\s*न\s*करें|शेयर\s*न\s*करें|कहकर\s*ओटीपी\s*नहीं|সতর্কতা|চায়\s*না|பகிர\s*வேண்டாம்|"
+    r"शेअर\s*करू\s*नका|வெற்றிகரமாக\s*அனுப்பப்பட்டது|केवल\s*\d+\s*मिनट\s*के\s*लिए\s*मान्य)",
+    re.IGNORECASE,
+)
+
 def analyze_scam_message(text: str, language: str = "hinglish") -> Dict[str, Any]:
     """
     Analyze any SMS, WhatsApp forward, call transcript, or URL in <1ms.
@@ -305,6 +346,11 @@ def analyze_scam_message(text: str, language: str = "hinglish") -> Dict[str, Any
             category_scores[cat] = min(score, 100)
             category_flags[cat] = flags
 
+    for ml_cat, ml_wt, ml_rx, ml_reason in _MULTILINGUAL_SCAM_RULES:
+        if any(ml_rx.search(view) for view in scan_views):
+            category_scores[ml_cat] = min(100, category_scores.get(ml_cat, 0) + ml_wt)
+            category_flags.setdefault(ml_cat, []).append(ml_reason)
+
     extra_flags: List[str] = []
     booster = 0
     has_risky_url = any(_RE_SHORT_OR_RISKY_URL.search(view) for view in scan_views)
@@ -319,7 +365,8 @@ def analyze_scam_message(text: str, language: str = "hinglish") -> Dict[str, Any
 
     has_active_lure = any(_RE_ACTIVE_LURE_IN_MSG.search(view) for view in scan_views)
     has_apk = ".apk" in normalized.lower()
-    is_advisory = bool(_RE_OFFICIAL_ADVISORY.search(normalized)) and not has_active_lure
+    is_native_safe = bool(_RE_NATIVE_SAFE_ADVISORY.search(normalized)) and not has_risky_url and not has_apk
+    is_advisory = (bool(_RE_OFFICIAL_ADVISORY.search(normalized)) and not has_active_lure) or is_native_safe
     is_genuine_otp = (
         bool(_RE_GENUINE_OTP_TXN.search(normalized))
         and not has_risky_url
@@ -336,7 +383,7 @@ def analyze_scam_message(text: str, language: str = "hinglish") -> Dict[str, Any
         primary_cat, base_score = ranked[0]
         final_score = min(base_score + booster, 100)
         red_flags = category_flags[primary_cat] + extra_flags
-        cfg = SCAM_RULES[primary_cat]
+        cfg = SCAM_RULES.get(primary_cat) or next(iter(SCAM_RULES.values()))
         title = cfg["title"]
         golden_rule = (
             cfg["english_golden_rule"]

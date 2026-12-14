@@ -23,6 +23,12 @@ _PII_PATTERNS: List[Tuple[str, re.Pattern, str]] = [
 ]
 
 
+_PII_PATTERNS.append((
+    "UPI_ID",
+    re.compile(r"\b[a-zA-Z0-9._-]{2,64}@(?:ok(?:axis|icici|sbi|hdfcbank)|ybl|ibl|axl|paytm|upi|apl|hdfcbank|icici|sbi|kotak|indus|federal|barodampay|fbl|airtel|jio|pnb|boi|cnrb|unionbank)\b", re.IGNORECASE),
+    "[REDACTED_UPI]",
+))
+
 def scrub_indian_pii(text: str) -> Dict[str, Any]:
     """
     Redact Indian PII from text before logging, caching, or external LLM calls.

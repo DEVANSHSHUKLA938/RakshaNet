@@ -109,7 +109,7 @@ def analyze_upi_uri(payload: str) -> Dict[str, Any]:
 
     parsed = urlparse(raw)
     action = (parsed.netloc or "").lower()  # pay | collect | mandate
-    qs = parse_qs(parsed.query)
+    qs = {k.lower(): v for k, v in parse_qs(parsed.query).items()}
 
     def _get(key: str) -> str:
         vals = qs.get(key) or qs.get(key.upper()) or []
@@ -163,6 +163,11 @@ def analyze_upi_uri(payload: str) -> Dict[str, Any]:
         red_flags.append("Missing or malformed UPI VPA (pa parameter)")
 
     final_score = min(risk_score, 100)
+    # rto_challan_lure: catch impersonation in VPA/payee/note even in uppercase
+    combined_upi = f"{pa} {pn} {tn}".lower()
+    if any(w in combined_upi for w in ("challan", "rto", "traffic", "kyc", "refund", "lottery", "prize", "urgent", "fine")):
+        final_score = min(100, final_score + 35)
+        red_flags.append("Suspicious impersonation/urgency keyword in UPI VPA, Payee Name, or Note")
     if final_score >= 60:
         verdict = "SCAM_QR"
         severity = "CRITICAL" if final_score >= 80 else "HIGH"

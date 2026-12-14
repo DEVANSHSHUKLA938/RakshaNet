@@ -102,6 +102,13 @@ def analyze_wav_acoustics(data: bytes) -> Dict[str, Any]:
             f"Unnaturally clean digital-zero silence floor ({zero_ratio * 100:.1f}% exact-zero samples — synthetic speech indicator)"
         )
 
+    # flat_synthetic_waveform: real mic recordings always have ambient variance
+    mean_val = sum(samples) / max(total_samples, 1)
+    variance = sum((s - mean_val) ** 2 for s in samples[:4000]) / max(min(total_samples, 4000), 1)
+    if rms > 100 and variance < 25.0:
+        acoustic_score += 30
+        acoustic_flags.append("Unnaturally flat/constant amplitude waveform (synthetic signal indicator)")
+
     return {
         "is_wav": True,
         "sample_rate": framerate,

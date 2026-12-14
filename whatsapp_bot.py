@@ -126,6 +126,16 @@ def detect_language(text: str, preferred_lang: Optional[str] = None) -> str:
     if preferred_lang and preferred_lang.lower() in LANGUAGE_PACKS:
         return preferred_lang.lower()
 
+    if re.search(r"[\u0A00-\u0A7F]", raw):
+        return "pa"
+    if re.search(r"[\u0C80-\u0CFF]", raw):
+        return "kn"
+    if re.search(r"[\u0D00-\u0D7F]", raw):
+        return "ml"
+    if re.search(r"[\u0B00-\u0B7F]", raw):
+        return "or"
+    if re.search(r"[\u0600-\u06FF]", raw):
+        return "ur"
     if re.search(r"[\u0B80-\u0BFF]", raw):
         return "ta"
     if re.search(r"[\u0C00-\u0C7F]", raw):
