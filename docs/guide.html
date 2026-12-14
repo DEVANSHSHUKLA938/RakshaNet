@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RakshaNet India 3.0 — User Guide (7 Languages)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #162033;
+      --border: #24324a;
+      --text: #e5edf8;
+      --muted: #9fb0c7;
+      --cyan: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --violet: #a78bfa;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #fff;
+      text-decoration: none;
+    }
+    .lang-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .lang-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .lang-btn:hover { border-color: var(--cyan); }
+    .lang-btn.active {
+      background: var(--cyan);
+      color: #06131f;
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+    .layout {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 18px 60px;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .sidebar {
+      position: sticky;
+      top: 76px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .sidebar h3 {
+      margin: 0 0 12px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+    }
+    .side-nav {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .side-nav a {
+      display: block;
+      padding: 9px 12px;
+      border-radius: 10px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.92rem;
+      border: 1px solid transparent;
+    }
+    .side-nav a:hover {
+      background: var(--card);
+      border-color: var(--border);
+    }
+    .side-links {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .side-links a {
+      color: var(--muted);
+      font-size: 0.86rem;
+      text-decoration: none;
+    }
+    .side-links a:hover { color: var(--cyan); }
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      min-width: 0;
+    }
+    .hero {
+      background: linear-gradient(135deg, #13223b 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 1.75rem;
+      color: #fff;
+    }
+    .hero p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .pillar {
+      background: rgba(11, 17, 32, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+    }
+    .pillar strong { display: block; color: var(--cyan); margin-bottom: 4px; }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .filter-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: #1d4ed8;
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    .section-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+    }
+    .section-card.hidden { display: none; }
+    .badge {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .badge-citizen { background: rgba(16, 185, 129, 0.16); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge-campus { background: rgba(245, 158, 11, 0.16); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-startup { background: rgba(167, 139, 250, 0.16); color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.4); }
+    .badge-safety { background: rgba(248, 113, 113, 0.16); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.4); }
+    .section-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      color: #fff;
+    }
+    .section-desc {
+      margin: 0 0 18px;
+      color: var(--muted);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .feature-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .feature-box h4 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      color: #fff;
+    }
+    .feature-box p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .steps-box {
+      margin-top: 16px;
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .steps-box h4 {
+      margin: 0 0 8px;
+      color: var(--cyan);
+      font-size: 0.95rem;
+    }
+    .steps-box ol {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    .steps-box li { margin-bottom: 6px; }
+    .cta-row {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .cta-link {
+      display: inline-block;
+      background: var(--card);
+      color: var(--cyan);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .cta-link:hover { border-color: var(--cyan); }
+    footer {
+      margin-top: 12px;
+      padding: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">🛡️ <span data-i18n="brandTitle">RakshaNet India 3.0 — User Guide</span></a>
+    <div class="lang-bar" role="group" aria-label="Language Switcher">
+      <button class="lang-btn active" data-lang="en">English</button>
+      <button class="lang-btn" data-lang="hi">हिन्दी</button>
+      <button class="lang-btn" data-lang="mr">मराठी</button>
+      <button class="lang-btn" data-lang="ta">தமிழ்</button>
+      <button class="lang-btn" data-lang="te">తెలుగు</button>
+      <button class="lang-btn" data-lang="gu">ગુજરાતી</button>
+      <button class="lang-btn" data-lang="bn">বাংলা</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h3 data-i18n="sidebarTitle">Quick Guide Menu</h3>
+      <ul class="side-nav">
+        <li><a href="#mission" data-i18n="navMission">1. What is RakshaNet &amp; Moto</a></li>
+        <li><a href="#citizens" data-i18n="navCitizens">2. Normal Citizens &amp; Families</a></li>
+        <li><a href="#campus" data-i18n="navCampus">3. Colleges, Campuses &amp; Creators</a></li>
+        <li><a href="#startups" data-i18n="navStartups">4. Startups &amp; Developers</a></li>
+        <li><a href="#emergency" data-i18n="navEmergency">5. 1930 Emergency &amp; Privacy</a></li>
+      </ul>
+      <div class="side-links">
+        <a href="index.html" data-i18n="linkHub">← Back to Main Website Hub</a>
+        <a href="shiksha.html" data-i18n="linkShiksha">📚 2-Minute Cyber Shiksha</a>
+        <a href="api-docs.html" data-i18n="linkApi">⚙️ B2B API &amp; Threat Feeds</a>
+        <a href="privacy.html" data-i18n="linkPrivacy">🔒 India DPDP Privacy Policy</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section id="mission" class="hero">
+        <h1 data-i18n="heroTitle">RakshaNet India 3.0 — Simple Guide for Everyone</h1>
+        <p data-i18n="heroDesc">India faces rising Digital Arrest calls, fake UPI QR scams, OTP-stealing APK files, and AI voice-clone frauds. RakshaNet India 3.0 is a 24x7 AI Cyber &amp; Truth Shield built so every citizen, student, and startup can stay safe without technical complexity.</p>
+        <div class="pillars">
+          <div class="pillar">
+            <strong data-i18n="pillar1Title">Moto: Citizens Free Forever</strong>
+            <span data-i18n="pillar1Text">Every safety shield for Indian citizens and families is 100% free with zero ads.</span>
+          </div>
+          <div class="pillar">
+            <strong data-i18n="pillar2Title">Zero-Tracking Privacy (DPDP)</strong>
+            <span data-i18n="pillar2Text">Aadhaar, PAN, card, and phone numbers are auto-scrubbed and deleted in 5 minutes.</span>
+          </div>
+          <div class="pillar">
+            <strong data-i18n="pillar3Title">7 Indian Languages</strong>
+            <span data-i18n="pillar3Text">Switch this guide and our WhatsApp scam shield to your own regional language anytime.</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="filter-bar" role="tablist" aria-label="Target Audience Filter">
+        <button class="filter-btn active" data-filter="all" data-i18n="filterAll">All Audiences</button>
+        <button class="filter-btn" data-filter="citizen" data-i18n="filterCitizen">👤 Normal Citizens &amp; Families</button>
+        <button class="filter-btn" data-filter="campus" data-i18n="filterCampus">🎓 Campuses &amp; Creators</button>
+        <button class="filter-btn" data-filter="startup" data-i18n="filterStartup">🏢 Startups &amp; Developers</button>
+      </div>
+
+      <section id="citizens" class="section-card" data-audience="citizen">
+        <span class="badge badge-citizen" data-i18n="citBadge">FOR NORMAL CITIZENS &amp; FAMILIES — ₹0 FREE</span>
+        <h2 data-i18n="citTitle">How Normal Users &amp; Families Stay Protected</h2>
+        <p class="section-desc" data-i18n="citDesc">Designed for parents, students, senior citizens, and everyday smartphone users — zero coding needed.</p>
+        <div class="grid-2">
+          <div class="feature-box">
+            <h4 data-i18n="citF1Title">1. Automatic Zero-Effort Protection</h4>
+            <p data-i18n="citF1Text">Set up Private DNS in 1 minute on your phone and install Chrome Extension v2 on desktop. Fake bank links and phishing sites get flagged locally on WhatsApp Web, Gmail, and YouTube.</p>
+          </div>
+          <div class="feature-box">
+            <h4 data-i18n="citF2Title">2. Instant Scam, UPI QR &amp; APK Check</h4>
+            <p data-i18n="citF2Text">Received a Digital Arrest threat, suspicious UPI QR code, fake job SMS, or unknown .apk file? Check it in milliseconds before clicking or entering your UPI PIN.</p>
+          </div>
+          <div class="feature-box">
+            <h4 data-i18n="citF3Title">3. AI Voice-Clone &amp; Deepfake Guard</h4>
+            <p data-i18n="citF3Text">If an urgent call sounds like a relative asking for money, verify with Deepfake Shield and use the Family Callback Protocol before sending a single rupee.</p>
+          </div>
+          <div class="feature-box">
+            <h4 data-i18n="citF4Title">4. Golden-Hour 1930 Evidence Kit</h4>
+            <p data-i18n="citF4Text">If fraud already happened, generate a SHA-256 tamper-proof evidence packet with extracted UPI/UTR details for immediate 1930, cybercrime.gov.in, and Chakshu reporting.</p>
+          </div>
+        </div>
+        <div class="steps-box">
+          <h4 data-i18n="citStepsTitle">How to Apply Today (3 Easy Steps)</h4>
+          <ol>
+            <li data-i18n="citS1">Open 2-Minute Cyber Shiksha and share the Hindi/English survival cards in your family WhatsApp group.</li>
+            <li data-i18n="citS2">Turn on Private DNS on parents' phones and load RakshaNet Chrome Extension v2 on family laptops.</li>
+            <li data-i18n="citS3">Bookmark this hub so anyone can verify suspicious links, UPI QRs, or viral forwards before acting.</li>
+          </ol>
+        </div>
+        <div class="cta-row">
+          <a class="cta-link" href="shiksha.html" data-i18n="citCta1">Open 2-Min Cyber Shiksha →</a>
+          <a class="cta-link" href="index.html" data-i18n="citCta2">Open Main Scam Shield Hub →</a>
+        </div>
+      </section>
+
+      <section id="campus" class="section-card" data-audience="campus">
+        <span class="badge badge-campus" data-i18n="camBadge">FOR COLLEGES, CAMPUSES &amp; CREATORS</span>
+        <h2 data-i18n="camTitle">How Colleges, Communities &amp; Creators Use RakshaNet</h2>
+        <p class="section-desc" data-i18n="camDesc">Built for engineering colleges, student clubs, local news portals, and content creators fighting misinformation.</p>
+        <div class="grid-2">
+          <div class="feature-box">
+            <h4 data-i18n="camF1Title">1. 2-Line Website Shield Widget</h4>
+            <p data-i18n="camF1Text">Paste just 2 lines of widget.js on any college website, blog, or portal. It runs inside Shadow-DOM so your website design never breaks.</p>
+          </div>
+          <div class="feature-box">
+            <h4 data-i18n="camF2Title">2. 7-Language Awareness &amp; Shorts</h4>
+            <p data-i18n="camF2Text">Run campus cyber awareness drives using ready regional-language scripts, voiceover Shorts, and printable survival tips.</p>
+          </div>
+        </div>
+        <div class="steps-box">
+          <h4 data-i18n="camStepsTitle">How to Apply on Your Campus or Site</h4>
+          <ol>
+            <li data-i18n="camS1">Add the 2-line docs/widget.js embed snippet to your campus portal or blog footer.</li>
+            <li data-i18n="camS2">Share docs/shiksha.html in student WhatsApp and Telegram notice groups during orientation.</li>
+            <li data-i18n="camS3">Use our Fact-Check &amp; YouTube Narrative Defense tools before forwarding viral notices.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="startups" class="section-card" data-audience="startup">
+        <span class="badge badge-startup" data-i18n="staBadge">FOR STARTUPS, DEVELOPERS &amp; ENTERPRISES</span>
+        <h2 data-i18n="staTitle">How Startups &amp; Tech Teams Integrate RakshaNet</h2>
+        <p class="section-desc" data-i18n="staDesc">Separate enterprise-ready APIs, passive OWASP audits, and open 6-hourly threat intelligence feeds.</p>
+        <div class="grid-2">
+          <div class="feature-box">
+            <h4 data-i18n="staF1Title">1. B2B Threat Intelligence API</h4>
+            <p data-i18n="staF1Text">Integrate /v1/b2b/scam-check, /v1/b2b/upi-qr-check, and /v1/b2b/owasp-headers using SHA-256 hashed API keys with sliding-window rate limits.</p>
+          </div>
+          <div class="feature-box">
+            <h4 data-i18n="staF2Title">2. 1-Click Passive OWASP Header Audit</h4>
+            <p data-i18n="staF2Text">Check any public web app for TLS, HSTS, CSP, X-Frame-Options, and CORS hygiene with A+ to F grading and exact remediation snippets.</p>
+          </div>
+          <div class="feature-box">
+            <h4 data-i18n="staF3Title">3. Open 6-Hourly Blocklist Feeds</h4>
+            <p data-i18n="staF3Text">Pull live URLHaus + OpenPhish + CERT-In verified blocklist.json and dns_blocklist.txt directly into firewalls, Pi-hole, or AdGuard.</p>
+          </div>
+          <div class="feature-box">
+            <h4 data-i18n="staF4Title">4. Built-in India DPDP PII Hygiene</h4>
+            <p data-i18n="staF4Text">Every API payload automatically redacts Aadhaar, PAN, card, and personal phone numbers before processing or logging.</p>
+          </div>
+        </div>
+        <div class="steps-box">
+          <h4 data-i18n="staStepsTitle">How Startups Apply in 5 Minutes</h4>
+          <ol>
+            <li data-i18n="staS1">Open api-docs.html to copy ready cURL examples for scam-check, UPI QR decode, and open feeds.</li>
+            <li data-i18n="staS2">Plug dns_blocklist.txt or blocklist.json into your office DNS or backend URL validator (no key required).</li>
+            <li data-i18n="staS3">Run the passive OWASP header audit on your staging and production domains before launch.</li>
+          </ol>
+        </div>
+        <div class="cta-row">
+          <a class="cta-link" href="api-docs.html" data-i18n="staCta1">Open Developer &amp; B2B API Docs →</a>
+        </div>
+      </section>
+
+      <section id="emergency" class="section-card">
+        <span class="badge badge-safety" data-i18n="emBadge">EMERGENCY &amp; TRUST GUARANTEE</span>
+        <h2 data-i18n="emTitle">Golden-Hour 1930 Helpline &amp; India DPDP Privacy</h2>
+        <p class="section-desc" data-i18n="emDesc">If financial fraud happens, call 1930 immediately and file on cybercrime.gov.in or report scam numbers on Sanchar Saathi Chakshu. RakshaNet never sells user data, never tracks you with ads, and scrubs personal IDs automatically under India's DPDP Act (2023).</p>
+        <div class="cta-row">
+          <a class="cta-link" href="privacy.html" data-i18n="emCta">Read Full DPDP Privacy Policy →</a>
+        </div>
+      </section>
+
+      <footer>
+        <span>🛡️ RakshaNet India 3.0 — Pan-India Cyber &amp; Truth Shield</span>
+        <span>Built &amp; Maintained Solo by <strong>Devansh Shukla</strong></span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const I18N = {
+      en: {
+        brandTitle: "RakshaNet India 3.0 — User Guide",
+        sidebarTitle: "Quick Guide Menu",
+        navMission: "1. What is RakshaNet & Moto",
+        navCitizens: "2. Normal Citizens & Families",
+        navCampus: "3. Colleges, Campuses & Creators",
+        navStartups: "4. Startups & Developers",
+        navEmergency: "5. 1930 Emergency & Privacy",
+        linkHub: "← Back to Main Website Hub",
+        linkShiksha: "📚 2-Minute Cyber Shiksha",
+        linkApi: "⚙️ B2B API & Threat Feeds",
+        linkPrivacy: "🔒 India DPDP Privacy Policy",
+        heroTitle: "RakshaNet India 3.0 — Simple Guide for Everyone",
+        heroDesc: "India faces rising Digital Arrest calls, fake UPI QR scams, OTP-stealing APK files, and AI voice-clone frauds. RakshaNet India 3.0 is a 24x7 AI Cyber & Truth Shield built so every citizen, student, and startup can stay safe without technical complexity.",
+        pillar1Title: "Moto: Citizens Free Forever",
+        pillar1Text: "Every safety shield for Indian citizens and families is 100% free with zero ads.",
+        pillar2Title: "Zero-Tracking Privacy (DPDP)",
+        pillar2Text: "Aadhaar, PAN, card, and phone numbers are auto-scrubbed and deleted in 5 minutes.",
+        pillar3Title: "7 Indian Languages",
+        pillar3Text: "Switch this guide and our WhatsApp scam shield to your own regional language anytime.",
+        filterAll: "All Audiences",
+        filterCitizen: "👤 Normal Citizens & Families",
+        filterCampus: "🎓 Campuses & Creators",
+        filterStartup: "🏢 Startups & Developers",
+        citBadge: "FOR NORMAL CITIZENS & FAMILIES — ₹0 FREE",
+        citTitle: "How Normal Users & Families Stay Protected",
+        citDesc: "Designed for parents, students, senior citizens, and everyday smartphone users — zero coding needed.",
+        citF1Title: "1. Automatic Zero-Effort Protection",
+        citF1Text: "Set up Private DNS in 1 minute on your phone and install Chrome Extension v2 on desktop. Fake bank links and phishing sites get flagged locally on WhatsApp Web, Gmail, and YouTube.",
+        citF2Title: "2. Instant Scam, UPI QR & APK Check",
+        citF2Text: "Received a Digital Arrest threat, suspicious UPI QR code, fake job SMS, or unknown .apk file? Check it in milliseconds before clicking or entering your UPI PIN.",
+        citF3Title: "3. AI Voice-Clone & Deepfake Guard",
+        citF3Text: "If an urgent call sounds like a relative asking for money, verify with Deepfake Shield and use the Family Callback Protocol before sending a single rupee.",
+        citF4Title: "4. Golden-Hour 1930 Evidence Kit",
+        citF4Text: "If fraud already happened, generate a SHA-256 tamper-proof evidence packet with extracted UPI/UTR details for immediate 1930, cybercrime.gov.in, and Chakshu reporting.",
+        citStepsTitle: "How to Apply Today (3 Easy Steps)",
+        citS1: "Open 2-Minute Cyber Shiksha and share the Hindi/English survival cards in your family WhatsApp group.",
+        citS2: "Turn on Private DNS on parents' phones and load RakshaNet Chrome Extension v2 on family laptops.",
+        citS3: "Bookmark this hub so anyone can verify suspicious links, UPI QRs, or viral forwards before acting.",
+        citCta1: "Open 2-Min Cyber Shiksha →",
+        citCta2: "Open Main Scam Shield Hub →",
+        camBadge: "FOR COLLEGES, CAMPUSES & CREATORS",
+        camTitle: "How Colleges, Communities & Creators Use RakshaNet",
+        camDesc: "Built for engineering colleges, student clubs, local news portals, and content creators fighting misinformation.",
+        camF1Title: "1. 2-Line Website Shield Widget",
+        camF1Text: "Paste just 2 lines of widget.js on any college website, blog, or portal. It runs inside Shadow-DOM so your website design never breaks.",
+        camF2Title: "2. 7-Language Awareness & Shorts",
+        camF2Text: "Run campus cyber awareness drives using ready regional-language scripts, voiceover Shorts, and printable survival tips.",
+        camStepsTitle: "How to Apply on Your Campus or Site",
+        camS1: "Add the 2-line docs/widget.js embed snippet to your campus portal or blog footer.",
+        camS2: "Share docs/shiksha.html in student WhatsApp and Telegram notice groups during orientation.",
+        camS3: "Use our Fact-Check & YouTube Narrative Defense tools before forwarding viral notices.",
+        staBadge: "FOR STARTUPS, DEVELOPERS & ENTERPRISES",
+        staTitle: "How Startups & Tech Teams Integrate RakshaNet",
+        staDesc: "Separate enterprise-ready APIs, passive OWASP audits, and open 6-hourly threat intelligence feeds.",
+        staF1Title: "1. B2B Threat Intelligence API",
+        staF1Text: "Integrate /v1/b2b/scam-check, /v1/b2b/upi-qr-check, and /v1/b2b/owasp-headers using SHA-256 hashed API keys with sliding-window rate limits.",
+        staF2Title: "2. 1-Click Passive OWASP Header Audit",
+        staF2Text: "Check any public web app for TLS, HSTS, CSP, X-Frame-Options, and CORS hygiene with A+ to F grading and exact remediation snippets.",
+        staF3Title: "3. Open 6-Hourly Blocklist Feeds",
+        staF3Text: "Pull live URLHaus + OpenPhish + CERT-In verified blocklist.json and dns_blocklist.txt directly into firewalls, Pi-hole, or AdGuard.",
+        staF4Title: "4. Built-in India DPDP PII Hygiene",
+        staF4Text: "Every API payload automatically redacts Aadhaar, PAN, card, and personal phone numbers before processing or logging.",
+        staStepsTitle: "How Startups Apply in 5 Minutes",
+        staS1: "Open api-docs.html to copy ready cURL examples for scam-check, UPI QR decode, and open feeds.",
+        staS2: "Plug dns_blocklist.txt or blocklist.json into your office DNS or backend URL validator (no key required).",
+        staS3: "Run the passive OWASP header audit on your staging and production domains before launch.",
+        staCta1: "Open Developer & B2B API Docs →",
+        emBadge: "EMERGENCY & TRUST GUARANTEE",
+        emTitle: "Golden-Hour 1930 Helpline & India DPDP Privacy",
+        emDesc: "If financial fraud happens, call 1930 immediately and file on cybercrime.gov.in or report scam numbers on Sanchar Saathi Chakshu. RakshaNet never sells user data, never tracks you with ads, and scrubs personal IDs automatically under India's DPDP Act (2023).",
+        emCta: "Read Full DPDP Privacy Policy →"
+      },
+      hi: {
+        brandTitle: "रक्षानेट इंडिया 3.0 — यूज़र गाइड",
+        sidebarTitle: "गाइड मेनू",
+        navMission: "1. रक्षानेट क्या है और मकसद",
+        navCitizens: "2. आम नागरिक और परिवार",
+        navCampus: "3. कॉलेज, कैंपस और क्रिएटर्स",
+        navStartups: "4. स्टार्टअप्स और डेवलपर्स",
+        navEmergency: "5. 1930 हेल्पलाइन और प्राइवेसी",
+        linkHub: "← मुख्य वेबसाइट पर वापस जाएं",
+        linkShiksha: "📚 2-मिनट साइबर शिक्षा",
+        linkApi: "⚙️ B2B API और थ्रेट फीड्स",
+        linkPrivacy: "🔒 इंडिया DPDP प्राइवेसी पॉलिसी",
+        heroTitle: "रक्षानेट इंडिया 3.0 — हर किसी के लिए आसान गाइड",
+        heroDesc: "भारत में डिजिटल अरेस्ट कॉल, फेक UPI QR स्कैम, OTP चुराने वाली APK फाइल्स और AI वॉइस-क्लोन फ्रॉड तेजी से बढ़ रहे हैं। रक्षानेट इंडिया 3.0 एक 24x7 AI साइबर और ट्रुथ शील्ड है ताकि हर नागरिक, छात्र और स्टार्टअप बिना तकनीकी झंझट के सुरक्षित रह सके।",
+        pillar1Title: "मकसद: नागरिकों के लिए हमेशा फ्री",
+        pillar1Text: "आम भारतीय नागरिकों और परिवारों के लिए हर सुरक्षा शील्ड 100% फ्री और विज्ञापन-मुक्त है।",
+        pillar2Title: "ज़ीरो-ट्रैकिंग प्राइवेसी (DPDP)",
+        pillar2Text: "आधार, पैन, कार्ड और फोन नंबर अपने आप हट जाते हैं और 5 मिनट में डेटा डिलीट हो जाता है।",
+        pillar3Title: "7 भारतीय भाषाएं",
+        pillar3Text: "आप इस गाइड और हमारे व्हाट्सऐप स्कैम शील्ड को कभी भी अपनी भाषा में बदल सकते हैं।",
+        filterAll: "सभी के लिए",
+        filterCitizen: "👤 आम नागरिक और परिवार",
+        filterCampus: "🎓 कॉलेज और क्रिएटर्स",
+        filterStartup: "🏢 स्टार्टअप्स और डेवलपर्स",
+        citBadge: "आम नागरिकों और परिवारों के लिए — ₹0 फ्री",
+        citTitle: "आम यूज़र्स और परिवार खुद को कैसे बचाएं",
+        citDesc: "माता-पिता, छात्रों, सीनियर सिटिज़न्स और हर स्मार्टफोन यूज़र के लिए — किसी कोडिंग की ज़रूरत नहीं।",
+        citF1Title: "1. अपने आप होने वाली सुरक्षा (Zero Effort)",
+        citF1Text: "फोन में 1 मिनट में Private DNS लगाएं और लैपटॉप में Chrome Extension v2 जोड़ें। WhatsApp Web, Gmail और YouTube पर फेक लिंक अपने आप पकड़े जाएंगे।",
+        citF2Title: "2. स्कैम, UPI QR और APK की तुरंत जांच",
+        citF2Text: "डिजिटल अरेस्ट कॉल, संदिग्ध UPI QR कोड, फेक जॉब SMS या अनजान .apk फाइल आए तो क्लिक करने या UPI PIN डालने से पहले मिलीसेकंड में जांचें।",
+        citF3Title: "3. AI वॉइस-क्लोन और डीपफेक से बचाव",
+        citF3Text: "अगर किसी रिश्तेदार की आवाज़ में अर्जेंट पैसे मांगे जाएं तो Deepfake Shield और फैमिली कॉलबैक प्रोटोकॉल से पहले पक्का करें।",
+        citF4Title: "4. गोल्डन-आवर 1930 सबूत किट",
+        citF4Text: "अगर फ्रॉड हो जाए तो तुरंत 1930, cybercrime.gov.in और चक्षु पर शिकायत के लिए SHA-256 टैंपर-प्रूफ एविडेंस पैकेट तैयार करें।",
+        citStepsTitle: "आज ही कैसे लागू करें (3 आसान स्टेप्स)",
+        citS1: "2-मिनट साइबर शिक्षा खोलें और हिंदी/अंग्रेज़ी सुरक्षा कार्ड अपने फैमिली व्हाट्सऐप ग्रुप में भेजें।",
+        citS2: "माता-पिता के फोन में Private DNS चालू करें और घर के लैपटॉप में Chrome Extension v2 लगाएं।",
+        citS3: "इस वेबसाइट को बुकमार्क करें ताकि कोई भी संदिग्ध लिंक या QR कोड पहले चेक हो सके।",
+        citCta1: "2-मिनट साइबर शिक्षा खोलें →",
+        citCta2: "मुख्य स्कैम शील्ड हब खोलें →",
+        camBadge: "कॉलेज, कैंपस और क्रिएटर्स के लिए",
+        camTitle: "कॉलेज और क्रिएटर्स रक्षानेट का इस्तेमाल कैसे करें",
+        camDesc: "इंजीनियरिंग कॉलेजों, छात्र क्लबों, न्यूज़ पोर्टल्स और क्रिएटर्स के लिए।",
+        camF1Title: "1. 2-लाइन वेबसाइट शील्ड विजेट",
+        camF1Text: "अपनी कॉलेज वेबसाइट या ब्लॉग में widget.js की सिर्फ 2 लाइन जोड़ें। यह Shadow-DOM में चलता है इसलिए साइट का डिज़ाइन नहीं बिगड़ता।",
+        camF2Title: "2. 7 भाषाओं में अवेयरनेस और शॉर्ट्स",
+        camF2Text: "तैयार क्षेत्रीय स्क्रिप्ट्स, वॉइसओवर शॉर्ट्स और साइबर शिक्षा कार्ड्स के साथ कैंपस में जागरूकता अभियान चलाएं।",
+        camStepsTitle: "अपने कैंपस या वेबसाइट पर कैसे लगाएं",
+        camS1: "अपने कैंपस पोर्टल या ब्लॉग के फुटर में docs/widget.js की 2 लाइन पेस्ट करें।",
+        camS2: "स्टूडेंट व्हाट्सऐप और टेलीग्राम ग्रुप्स में docs/shiksha.html शेयर करें।",
+        camS3: "वायरल नोटिस आगे भेजने से पहले फैक्ट-चेक और यूट्यूब शील्ड से जांच करें।",
+        staBadge: "स्टार्टअप्स, डेवलपर्स और कंपनियों के लिए",
+        staTitle: "स्टार्टअप्स और टेक टीम्स रक्षानेट कैसे जोड़ें",
+        staDesc: "एंटरप्राइज़ B2B APIs, पैसिव OWASP सिक्योरिटी ऑडिट और हर 6 घंटे अपडेट होने वाली ओपन थ्रेट फीड्स।",
+        staF1Title: "1. B2B थ्रेट इंटेलिजेंस API",
+        staF1Text: "SHA-256 हैश्ड API-Key के साथ /v1/b2b/scam-check, /v1/b2b/upi-qr-check और /v1/b2b/owasp-headers सीधे अपने ऐप में जोड़ें।",
+        staF2Title: "2. 1-क्लिक पैसिव OWASP हेडर ऑडिट",
+        staF2Text: "अपनी वेबसाइट के TLS, HSTS, CSP, X-Frame-Options और CORS की जांच करें (A+ से F ग्रेड और फिक्स कोड के साथ)।",
+        staF3Title: "3. ओपन 6-घंटे की ब्लॉकलिस्ट फीड्स",
+        staF3Text: "URLHaus + OpenPhish + CERT-In से सत्यापित blocklist.json और dns_blocklist.txt को अपने फायरवॉल या AdGuard में लगाएं।",
+        staF4Title: "4. इनबिल्ट इंडिया DPDP PII सुरक्षा",
+        staF4Text: "हर API रिक्वेस्ट में आधार, पैन, कार्ड और फोन नंबर प्रोसेसिंग से पहले अपने आप मास्क हो जाते हैं।",
+        staStepsTitle: "स्टार्टअप्स 5 मिनट में कैसे शुरू करें",
+        staS1: "api-docs.html खोलें और तैयार cURL उदाहरण कॉपी करें।",
+        staS2: "बिना किसी API-Key के dns_blocklist.txt या blocklist.json को अपने ऑफिस DNS या बैकएंड में जोड़ें।",
+        staS3: "लॉन्च से पहले अपने डोमेन पर पैसिव OWASP हेडर ऑडिट चलाएं।",
+        staCta1: "डेवलपर और B2B API डॉक्स खोलें →",
+        emBadge: "इमरजेंसी और भरोसा",
+        emTitle: "गोल्डन-आवर 1930 हेल्पलाइन और इंडिया DPDP प्राइवेसी",
+        emDesc: "ऑनलाइन ठगी होने पर तुरंत 1930 पर कॉल करें और cybercrime.gov.in या संचार साथी चक्षु पर रिपोर्ट करें। रक्षानेट कभी आपका डेटा नहीं बेचता और भारत के DPDP Act (2023) का पालन करता है।",
+        emCta: "पूरी DPDP प्राइवेसी पॉलिसी पढ़ें →"
+      },
+      mr: {
+        brandTitle: "रक्षानेट इंडिया 3.0 — वापरकर्ता मार्गदर्शक",
+        sidebarTitle: "मार्गदर्शक मेनू",
+        navMission: "1. रक्षानेट काय आहे आणि उद्देश",
+        navCitizens: "2. सामान्य नागरिक आणि कुटुंबे",
+        navCampus: "3. महाविद्यालये आणि क्रिएटर्स",
+        navStartups: "4. स्टार्टअप्स आणि डेव्हलपर्स",
+        navEmergency: "5. 1930 हेल्पलाइन आणि गोपनीयता",
+        linkHub: "← मुख्य वेबसाइटवर परत जा",
+        linkShiksha: "📚 2-मिनिटे सायबर शिक्षा",
+        linkApi: "⚙️ B2B API आणि थ्रेट फीड्स",
+        linkPrivacy: "🔒 इंडिया DPDP गोपनीयता धोरण",
+        heroTitle: "रक्षानेट इंडिया 3.0 — प्रत्येकासाठी सोपे मार्गदर्शक",
+        heroDesc: "भारतात डिजिटल अरेस्ट कॉल, बनावट UPI QR, OTP चोरणाऱ्या APK फाइल्स आणि AI व्हॉइस-क्लोन फसवणूक वाढत आहे. रक्षानेट इंडिया 3.0 हे 24x7 मोफत AI सायबर कवच आहे.",
+        pillar1Title: "उद्देश: नागरिकांसाठी कायम मोफत",
+        pillar1Text: "भारतीय नागरिक आणि कुटुंबांसाठी सर्व सुरक्षा साधने 100% मोफत आणि जाहिरातमुक्त आहेत.",
+        pillar2Title: "झिरो-ट्रॅकिंग गोपनीयता (DPDP)",
+        pillar2Text: "आधार, पॅन, कार्ड आणि फोन नंबर आपोआप लपवले जातात आणि 5 मिनिटांत डेटा हटवला जातो.",
+        pillar3Title: "7 भारतीय भाषा",
+        pillar3Text: "तुम्ही हे मार्गदर्शक कधीही तुमच्या पसंतीच्या भाषेत बदलू शकता.",
+        filterAll: "सर्वांसाठी",
+        filterCitizen: "👤 सामान्य नागरिक आणि कुटुंबे",
+        filterCampus: "🎓 महाविद्यालये आणि क्रिएटर्स",
+        filterStartup: "🏢 स्टार्टअप्स आणि डेव्हलपर्स",
+        citBadge: "सामान्य नागरिकांसाठी — ₹0 मोफत",
+        citTitle: "सामान्य वापरकर्ते आणि कुटुंबे सुरक्षित कसे राहावे",
+        citDesc: "पालक, विद्यार्थी आणि ज्येष्ठ नागरिकांसाठी — कोणत्याही तांत्रिक ज्ञानाची गरज नाही.",
+        citF1Title: "1. स्वयंचलित संरक्षण (Zero Effort)",
+        citF1Text: "फोनवर 1 मिनिटात Private DNS सेट करा आणि लॅपटॉपवर Chrome Extension v2 वापरा. WhatsApp Web, Gmail वर बनावट लिंक्स आपोआप ओळखल्या जातात.",
+        citF2Title: "2. स्कॅम, UPI QR आणि APK तपासणी",
+        citF2Text: "संशयास्पद UPI QR, डिजिटल अरेस्ट मेसेज किंवा .apk फाइल क्लिक करण्यापूर्वी त्वरित तपासा.",
+        citF3Title: "3. AI व्हॉइस-क्लोन आणि डीपफेक संरक्षण",
+        citF3Text: "ओळखीच्या आवाजात पैसे मागितल्यास Deepfake Shield आणि फॅमिली कॉलबॅक प्रोटोकॉल वापरा.",
+        citF4Title: "4. गोल्डन-अवर 1930 पुरावा किट",
+        citF4Text: "फसवणूक झाल्यास 1930 आणि cybercrime.gov.in साठी SHA-256 पुरावा पॅकेट तयार करा.",
+        citStepsTitle: "आजच कसे लागू करावे (3 सोप्या पायऱ्या)",
+        citS1: "2-मिनिटे सायबर शिक्षा उघडून कुटुंबाच्या WhatsApp ग्रुपमध्ये शेअर करा.",
+        citS2: "पालकांच्या फोनवर Private DNS सुरू करा आणि लॅपटॉपवर Chrome Extension v2 जोडा.",
+        citS3: "संशयास्पद लिंक किंवा QR तपासण्यासाठी ही वेबसाइट बुकमार्क करा.",
+        citCta1: "2-मिनिटे सायबर शिक्षा उघडा →",
+        citCta2: "मुख्य स्कैम शील्ड हब उघडा →",
+        camBadge: "महाविद्यालये आणि क्रिएटर्ससाठी",
+        camTitle: "महाविद्यालये आणि क्रिएटर्स रक्षानेट कसे वापरू शकतात",
+        camDesc: "कॉलेज पोर्टल्स, विद्यार्थी गट आणि कंटेंट क्रिएटर्ससाठी.",
+        camF1Title: "1. 2-ओळींचे वेबसाइट विजेट",
+        camF1Text: "तुमच्या कॉलेज वेबसाइट किंवा ब्लॉगवर widget.js च्या फक्त 2 ओळी जोडा.",
+        camF2Title: "2. 7 भाषांमधील जनजागृती",
+        camF2Text: "प्रादेशिक भाषेतील स्क्रिप्ट्स आणि सायबर शिक्षा कार्ड्स वापरून कॅम्पसमध्ये जनजागृती करा.",
+        camStepsTitle: "कॅम्पसमध्ये कसे लागू करावे",
+        camS1: "कॉलेज वेबसाइटच्या फुटरमध्ये docs/widget.js जोडा.",
+        camS2: "विद्यार्थी WhatsApp/Telegram ग्रुपमध्ये docs/shiksha.html शेअर करा.",
+        camS3: "व्हायरल मेसेज फॉरवर्ड करण्यापूर्वी फॅक्ट-चेक करा.",
+        staBadge: "स्टार्टअप्स आणि डेव्हलपर्ससाठी",
+        staTitle: "स्टार्टअप्स आणि टेक टीमसाठी एकत्रीकरण",
+        staDesc: "B2B APIs, पॅसिव्ह OWASP हेडर ऑडिट आणि दर 6 तासांनी अपडेट होणारे ओपन थ्रेट फीड्स.",
+        staF1Title: "1. B2B थ्रेट इंटेलिजेंस API",
+        staF1Text: "SHA-256 API-Key सह /v1/b2b/scam-check आणि /v1/b2b/upi-qr-check वापरा.",
+        staF2Title: "2. 1-क्लिक पॅसिव्ह OWASP ऑडिट",
+        staF2Text: "वेबसाइटचे TLS, HSTS, CSP आणि CORS हेडर तपासून A+ ते F ग्रेड मिळवा.",
+        staF3Title: "3. ओपन 6-तासांचे ब्लॉकलिस्ट फीड्स",
+        staF3Text: "blocklist.json आणि dns_blocklist.txt थेट फायरवॉल किंवा AdGuard मध्ये वापरा.",
+        staF4Title: "4. DPDP PII स्वयंचलित संरक्षण",
+        staF4Text: "प्रत्येक API रिक्वेस्टमधील आधार, पॅन आणि फोन नंबर आपोआप लपवले जातात.",
+        staStepsTitle: "स्टार्टअप्स 5 मिनिटांत कसे सुरू करावे",
+        staS1: "api-docs.html उघडून cURL उदाहरणे कॉपी करा.",
+        staS2: "कोणत्याही कीशिवाय dns_blocklist.txt तुमच्या ऑफिस DNS मध्ये जोडा.",
+        staS3: "लाँचपूर्वी तुमच्या डोमेनवर पॅसिव्ह OWASP ऑडिट चालवा.",
+        staCta1: "B2B API डॉक्स उघडा →",
+        emBadge: "आपत्कालीन मदत आणि विश्वास",
+        emTitle: "1930 हेल्पलाइन आणि इंडिया DPDP गोपनीयता",
+        emDesc: "फसवणूक झाल्यास त्वरित 1930 वर कॉल करा आणि cybercrime.gov.in वर तक्रार नोंदवा. रक्षानेट कधीही वापरकर्त्याचा डेटा विकत नाही.",
+        emCta: "संपूर्ण DPDP गोपनीयता धोरण वाचा →"
+      },
+      ta: {
+        brandTitle: "ரக்ஷாநெட் இந்தியா 3.0 — பயனர் வழிகாட்டி",
+        sidebarTitle: "வழிகாட்டி மெனு",
+        navMission: "1. ரக்ஷாநெட் என்றால் என்ன & நோக்கம்",
+        navCitizens: "2. பொதுமக்கள் & குடும்பங்கள்",
+        navCampus: "3. கல்லூரிகள் & படைப்பாளர்கள்",
+        navStartups: "4. ஸ்டார்ட்அப்கள் & டெவலப்பர்கள்",
+        navEmergency: "5. 1930 அவசர உதவி & தனியுரிமை",
+        linkHub: "← முதன்மை இணையதளத்திற்குத் திரும்பு",
+        linkShiksha: "📚 2-நிமிட சைபர் கல்வி",
+        linkApi: "⚙️ B2B API & அச்சுறுத்தல் தரவு",
+        linkPrivacy: "🔒 இந்தியா DPDP தனியுரிமைக் கொள்கை",
+        heroTitle: "ரக்ஷாநெட் இந்தியா 3.0 — அனைவருக்கும் எளிய வழிகாட்டி",
+        heroDesc: "டிஜிட்டல் அரெஸ்ட் மோசடிகள், போலி UPI QR, OTP திருடும் APK கோப்புகள் மற்றும் AI குரல் மோசடிகளிலிருந்து இந்திய மக்களைப் பாதுகாக்கும் 24x7 இலவச AI சைபர் கவசம்.",
+        pillar1Title: "நோக்கம்: குடிமக்களுக்கு எப்போதும் இலவசம்",
+        pillar1Text: "பொதுமக்கள் மற்றும் குடும்பங்களுக்கான அனைத்து பாதுகாப்பு அம்சங்களும் 100% இலவசம்.",
+        pillar2Title: "பூஜ்ஜிய கண்காணிப்பு (DPDP)",
+        pillar2Text: "ஆதார், பான், கார்டு மற்றும் தொலைபேசி எண்கள் தானாக மறைக்கப்பட்டு 5 நிமிடங்களில் அழிக்கப்படும்.",
+        pillar3Title: "7 இந்திய மொழிகள்",
+        pillar3Text: "இந்த வழிகாட்டியை எப்போது வேண்டுமானாலும் உங்கள் மொழியில் மாற்றலாம்.",
+        filterAll: "அனைவருக்கும்",
+        filterCitizen: "👤 பொதுமக்கள் & குடும்பங்கள்",
+        filterCampus: "🎓 கல்லூரிகள் & படைப்பாளர்கள்",
+        filterStartup: "🏢 ஸ்டார்ட்அப்கள் & டெவலப்பர்கள்",
+        citBadge: "பொதுமக்கள் & குடும்பங்களுக்கு — ₹0 இலவசம்",
+        citTitle: "பொதுமக்கள் மற்றும் குடும்பங்கள் பாதுகாப்பாக இருப்பது எப்படி",
+        citDesc: "பெற்றோர், மாணவர்கள் மற்றும் மூத்த குடிமக்களுக்காக — தொழில்நுட்ப அறிவு தேவையில்லை.",
+        citF1Title: "1. தானியங்கி பாதுகாப்பு (Zero Effort)",
+        citF1Text: "மொபைலில் 1 நிமிடத்தில் Private DNS மற்றும் கணினியில் Chrome Extension v2 அமைக்கவும். போலி இணைப்புகள் தானாக எச்சரிக்கப்படும்.",
+        citF2Title: "2. மோசடி, UPI QR & APK உடனடி சோதனை",
+        citF2Text: "சந்தேகத்திற்குரிய UPI QR, டிஜிட்டல் அரெஸ்ட் செய்தி அல்லது .apk கோப்பை கிளிக் செய்வதற்கு முன் சரிபார்க்கவும்.",
+        citF3Title: "3. AI குரல் & டீப்ஃபேக் பாதுகாப்பு",
+        citF3Text: "உறவினர் குரலில் அவசர பணம் கேட்டால் Deepfake Shield மற்றும் குடும்பத் தொடர்பு முறையில் உறுதிப்படுத்தவும்.",
+        citF4Title: "4. 1930 அவசர ஆதாரத் தொகுப்பு",
+        citF4Text: "மோசடி நடந்தால் 1930 மற்றும் cybercrime.gov.in புகாரிற்காக SHA-256 ஆதாரப் பொதியை உருவாக்கவும்.",
+        citStepsTitle: "இன்றே பயன்படுத்த 3 எளிய படிகள்",
+        citS1: "2-நிமிட சைபர் கல்வி பக்கத்தைத் திறந்து குடும்ப WhatsApp குழுவில் பகிரவும்.",
+        citS2: "பெற்றோர் மொபைலில் Private DNS மற்றும் கணினியில் Chrome Extension v2 நிறுவவும்.",
+        citS3: "சந்தேக இணைப்புகளைச் சரிபார்க்க இந்த தளத்தை புக்மார்க் செய்யவும்.",
+        citCta1: "2-நிமிட சைபர் கல்வி →",
+        citCta2: "முதன்மை பாதுகாப்பு மையம் →",
+        camBadge: "கல்லூரிகள் & படைப்பாளர்களுக்கு",
+        camTitle: "கல்லூரிகள் மற்றும் படைப்பாளர்கள் பயன்படுத்துவது எப்படி",
+        camDesc: "கல்லூரி தளங்கள், மாணவர் மன்றங்கள் மற்றும் செய்தி படைப்பாளர்களுக்கான கருவிகள்.",
+        camF1Title: "1. 2-வரி இணையதள விட்ஜெட்",
+        camF1Text: "உங்கள் கல்லூரி தளம் அல்லது வலைப்பதிவில் widget.js இன் 2 வரிகளை இணைக்கவும்.",
+        camF2Title: "2. 7 மொழி விழிப்புணர்வு கருவிகள்",
+        camF2Text: "பிராந்திய மொழி குறுவீடியோக்கள் மற்றும் சைபர் பாதுகாப்பு அட்டைகளை வளாகத்தில் பகிரவும்.",
+        camStepsTitle: "வளாகத்தில் பயன்படுத்துவது எப்படி",
+        camS1: "உங்கள் தளத்தில் docs/widget.js இணைப்பைச் சேர்க்கவும்.",
+        camS2: "மாணவர் குழுக்களில் docs/shiksha.html பகிரவும்.",
+        camS3: "வைரல் தகவல்களைப் பகிர்வதற்கு முன் உண்மைச் சோதனை செய்யவும்.",
+        staBadge: "ஸ்டார்ட்அப்கள் & டெவலப்பர்களுக்கு",
+        staTitle: "ஸ்டார்ட்அப்கள் மற்றும் டெக் குழுக்கள் இணைப்பது எப்படி",
+        staDesc: "B2B Threat Intel API, பாசிவ் OWASP தணிக்கை மற்றும் 6 மணி நேர பிளாக்லிஸ்ட் தரவுகள்.",
+        staF1Title: "1. B2B அச்சுறுத்தல் நுண்ணறிவு API",
+        staF1Text: "SHA-256 API-Key மூலம் /v1/b2b/scam-check மற்றும் /v1/b2b/upi-qr-check பயன்படுத்தவும்.",
+        staF2Title: "2. 1-கிளிக் பாசிவ் OWASP தணிக்கை",
+        staF2Text: "TLS, HSTS, CSP மற்றும் CORS பாதுகாப்பைச் சரிபார்த்து A+ முதல் F வரை மதிப்பீடு பெறுங்கள்.",
+        staF3Title: "3. திறந்த 6-மணி நேர பிளாக்லிஸ்ட்",
+        staF3Text: "blocklist.json மற்றும் dns_blocklist.txt ஐ நேரடியாக ஃபயர்வால் அல்லது AdGuard இல் இணைக்கவும்.",
+        staF4Title: "4. DPDP PII தானியங்கி மறைப்பு",
+        staF4Text: "அனைத்து API தரவுகளிலும் ஆதார், பான் மற்றும் தொலைபேசி எண்கள் தானாக மறைக்கப்படும்.",
+        staStepsTitle: "5 நிமிடங்களில் தொடங்குங்கள்",
+        staS1: "api-docs.html இல் உள்ள cURL எடுத்துக்காட்டுகளை நகலெடுக்கவும்.",
+        staS2: "dns_blocklist.txt ஐ உங்கள் அலுவலக DNS இல் இணைக்கவும்.",
+        staS3: "வெளியீட்டிற்கு முன் OWASP ஹெடர் தணிக்கை நடத்தவும்.",
+        staCta1: "B2B API ஆவணங்களைத் திறக்கவும் →",
+        emBadge: "அவசர உதவி & நம்பிக்கை",
+        emTitle: "1930 உதவி எண் & இந்தியா DPDP தனியுரிமை",
+        emDesc: "பண மோசடி நடந்தால் உடனே 1930 ஐ அழைத்து cybercrime.gov.in இல் புகார் செய்யவும். ரக்ஷாநெட் பயனர் தரவை ஒருபோதும் விற்பனை செய்யாது.",
+        emCta: "முழு DPDP தனியுரிமைக் கொள்கை →"
+      },
+      te: {
+        brandTitle: "రక్షానెట్ ఇండియా 3.0 — యూజర్ గైడ్",
+        sidebarTitle: "గైడ్ మెనూ",
+        navMission: "1. రక్షానెట్ అంటే ఏమిటి & లక్ష్యం",
+        navCitizens: "2. సాధారణ పౌరులు & కుటుంబాలు",
+        navCampus: "3. కళాశాలలు & క్రియేటర్లు",
+        navStartups: "4. స్టార్టప్‌లు & డెవలపర్లు",
+        navEmergency: "5. 1930 హెల్ప్‌లైన్ & గోప్యత",
+        linkHub: "← ప్రధాన వెబ్‌సైట్‌కు వెళ్ళండి",
+        linkShiksha: "📚 2-నిమిషాల సైబర్ శిక్ష",
+        linkApi: "⚙️ B2B API & థ్రెట్ ఫీడ్స్",
+        linkPrivacy: "🔒 ఇండియా DPDP గోప్యతా విధానం",
+        heroTitle: "రక్షానెట్ ఇండియా 3.0 — అందరికీ సులభమైన గైడ్",
+        heroDesc: "డిజిటల్ అరెస్ట్ కాల్స్, నకిలీ UPI QR, OTP దొంగిలించే APK ఫైల్స్ మరియు AI వాయిస్-క్లోన్ మోసాల నుండి భారతదేశాన్ని రక్షించే 24x7 ఉచిత AI సైబర్ కవచం.",
+        pillar1Title: "లక్ష్యం: పౌరులకు ఎప్పటికీ ఉచితం",
+        pillar1Text: "భారతీయ పౌరులు మరియు కుటుంబాల కోసం ప్రతి భద్రతా సాధనం 100% ఉచితం.",
+        pillar2Title: "జీరో-ట్రాకింగ్ గోప్యత (DPDP)",
+        pillar2Text: "ఆధార్, పాన్, కార్డ్ మరియు ఫోన్ నంబర్లు ఆటోమేటిక్‌గా తొలగించబడతాయి.",
+        pillar3Title: "7 భారతీయ భాషలు",
+        pillar3Text: "ఈ గైడ్‌ను ఎప్పుడైనా మీ స్వంత భాషలోకి మార్చుకోవచ్చు.",
+        filterAll: "అందరికీ",
+        filterCitizen: "👤 సాధారణ పౌరులు & కుటుంబాలు",
+        filterCampus: "🎓 కళాశాలలు & క్రియేటర్లు",
+        filterStartup: "🏢 స్టార్టప్‌లు & డెవలపర్లు",
+        citBadge: "సాధారణ పౌరుల కోసం — ₹0 ఉచితం",
+        citTitle: "సాధారణ వినియోగదారులు & కుటుంబాలు సురక్షితంగా ఉండటం ఎలా",
+        citDesc: "తల్లిదండ్రులు, విద్యార్థులు మరియు సీనియర్ సిటిజన్ల కోసం — కోడింగ్ అవసరం లేదు.",
+        citF1Title: "1. ఆటోమేటిక్ రక్షణ (Zero Effort)",
+        citF1Text: "ఫోన్‌లో 1 నిమిషంలో Private DNS మరియు ల్యాప్‌టాప్‌లో Chrome Extension v2 సెట్ చేయండి. నకిలీ లింక్‌లు వెంటనే హెచ్చరించబడతాయి.",
+        citF2Title: "2. స్కామ్, UPI QR & APK తక్షణ తనిఖీ",
+        citF2Text: "అనుమానాస్పద UPI QR, డిజిటల్ అరెస్ట్ మెసేజ్ లేదా .apk ఫైల్ క్లిక్ చేసే ముందు తనిఖీ చేయండి.",
+        citF3Title: "3. AI వాయిస్-క్లోన్ & డీప్‌ఫేక్ రక్షణ",
+        citF3Text: "బంధువుల గొంతుతో డబ్బు అడిగితే Deepfake Shield మరియు ఫ్యామిలీ కాల్‌బ్యాక్ ప్రోటోకాల్ వాడండి.",
+        citF4Title: "4. 1930 గోల్డెన్-అవర్ ఎవిడెన్స్ కిట్",
+        citF4Text: "మోసం జరిగితే 1930 మరియు cybercrime.gov.in కోసం SHA-256 ఆధారాల ప్యాకెట్ తయారు చేయండి.",
+        citStepsTitle: "ఈరోజే అమలు చేయడానికి 3 సులభ దశలు",
+        citS1: "2-నిమిషాల సైబర్ శిక్ష తెరిచి కుటుంబ WhatsApp గ్రూప్‌లో షేర్ చేయండి.",
+        citS2: "తల్లిదండ్రుల ఫోన్‌లో Private DNS మరియు ల్యాప్‌టాప్‌లో Chrome Extension v2 ఆన్ చేయండి.",
+        citS3: "అనుమానాస్పద లింక్‌లను తనిఖీ చేయడానికి ఈ సైట్‌ను బుక్‌మార్క్ చేయండి.",
+        citCta1: "2-నిమిషాల సైబర్ శిక్ష →",
+        citCta2: "ప్రధాన స్కామ్ షీల్డ్ హబ్ →",
+        camBadge: "కళాశాలలు & క్రియేటర్ల కోసం",
+        camTitle: "కళాశాలలు మరియు క్రియేటర్లు రక్షానెట్‌ను ఎలా వాడాలి",
+        camDesc: "కాలేజీ పోర్టల్స్, విద్యార్థి క్లబ్‌లు మరియు కంటెంట్ క్రియేటర్ల కోసం.",
+        camF1Title: "1. 2-లైన్ వెబ్‌సైట్ విడ్జెట్",
+        camF1Text: "మీ కాలేజీ సైట్ లేదా బ్లాగ్‌లో widget.js యొక్క 2 లైన్లు జోడించండి.",
+        camF2Title: "2. 7 భాషలలో అవగాహన",
+        camF2Text: "ప్రాంతీయ భాషా స్క్రిప్ట్‌లు మరియు సైబర్ శిక్ష కార్డులతో క్యాంపస్ అవగాహన నిర్వహించండి.",
+        camStepsTitle: "క్యాంపస్‌లో ఎలా అమలు చేయాలి",
+        camS1: "మీ పోర్టల్ ఫుటర్‌లో docs/widget.js జోడించండి.",
+        camS2: "విద్యార్థి గ్రూపులలో docs/shiksha.html షేర్ చేయండి.",
+        camS3: "వైరల్ సందేశాలను ఫార్వార్డ్ చేసే ముందు ఫ్యాక్ట్-చెక్ చేయండి.",
+        staBadge: "స్టార్టప్‌లు & డెవలపర్ల కోసం",
+        staTitle: "స్టార్టప్‌లు మరియు టెక్ టీమ్‌లు ఎలా ఇంటిగ్రేట్ చేయాలి",
+        staDesc: "B2B APIలు, పాసివ్ OWASP హెడర్ ఆడిట్ మరియు 6-గంటల ఓపెన్ బ్లాక్‌లిస్ట్ ఫీడ్స్.",
+        staF1Title: "1. B2B థ్రెట్ ఇంటెలిజెన్స్ API",
+        staF1Text: "SHA-256 API-Key తో /v1/b2b/scam-check మరియు /v1/b2b/upi-qr-check ఇంటిగ్రేట్ చేయండి.",
+        staF2Title: "2. 1-క్లిక్ పాసివ్ OWASP ఆడిట్",
+        staF2Text: "TLS, HSTS, CSP మరియు CORS భద్రతను తనిఖీ చేసి A+ నుండి F గ్రేడ్ పొందండి.",
+        staF3Title: "3. ఓపెన్ 6-గంటల బ్లాక్‌లిస్ట్ ఫీడ్స్",
+        staF3Text: "blocklist.json మరియు dns_blocklist.txt ను ఫైర్‌వాల్ లేదా AdGuard లో వాడండి.",
+        staF4Title: "4. DPDP PII ఆటోమేటిక్ రక్షణ",
+        staF4Text: "ప్రతి API రిక్వెస్ట్‌లో ఆధార్, పాన్ మరియు ఫోన్ నంబర్లు ఆటోమేటిక్‌గా మాస్క్ అవుతాయి.",
+        staStepsTitle: "5 నిమిషాల్లో ప్రారంభించండి",
+        staS1: "api-docs.html నుండి cURL ఉదాహరణలను కాపీ చేయండి.",
+        staS2: "dns_blocklist.txt ను మీ ఆఫీస్ DNS లో జోడించండి.",
+        staS3: "లాంచ్ ముందు పాసివ్ OWASP హెడర్ ఆడిట్ రన్ చేయండి.",
+        staCta1: "B2B API డాక్స్ తెరవండి →",
+        emBadge: "అత్యవసర సహాయం & నమ్మకం",
+        emTitle: "1930 హెల్ప్‌లైన్ & ఇండియా DPDP గోప్యత",
+        emDesc: "ఆర్థిక మోసం జరిగితే వెంటనే 1930 కు కాల్ చేసి cybercrime.gov.in లో ఫిర్యాదు చేయండి. రక్షానెట్ యూజర్ డేటాను ఎప్పుడూ విక్రయించదు.",
+        emCta: "పూర్తి DPDP గోప్యతా విధానం →"
+      },
+      gu: {
+        brandTitle: "રક્ષાનેટ ઇન્ડિયા 3.0 — યુઝર ગાઇડ",
+        sidebarTitle: "ગાઇડ મેનુ",
+        navMission: "1. રક્ષાનેટ શું છે અને હેતુ",
+        navCitizens: "2. સામાન્ય નાગરિકો અને પરિવારો",
+        navCampus: "3. કોલેજો અને ક્રિએટર્સ",
+        navStartups: "4. સ્ટાર્ટઅપ્સ અને ડેવલપર્સ",
+        navEmergency: "5. 1930 હેલ્પલાઇન અને પ્રાઇવસી",
+        linkHub: "← મુખ્ય વેબસાઇટ પર પાછા જાઓ",
+        linkShiksha: "📚 2-મિનિટ સાયબર શિક્ષા",
+        linkApi: "⚙️ B2B API અને થ્રેટ ફીડ્સ",
+        linkPrivacy: "🔒 ઇન્ડિયા DPDP પ્રાઇવસી પોલિસી",
+        heroTitle: "રક્ષાનેટ ઇન્ડિયા 3.0 — દરેક માટે સરળ માર્ગદર્શિકા",
+        heroDesc: "ડિજિટલ અરેસ્ટ કોલ્સ, નકલી UPI QR, OTP ચોરતી APK ફાઇલો અને AI વોઇસ-ક્લોન ફ્રોડથી ભારતના દરેક નાગરિક અને સ્ટાર્ટઅપને બચાવતું 24x7 ફ્રી AI સાયબર કવચ.",
+        pillar1Title: "હેતુ: નાગરિકો માટે હંમેશા ફ્રી",
+        pillar1Text: "ભારતીય નાગરિકો અને પરિવારો માટે દરેક સુરક્ષા સુવિધા 100% ફ્રી અને જાહેરાત-મુક્ત છે.",
+        pillar2Title: "ઝીરો-ટ્રેકિંગ પ્રાઇવસી (DPDP)",
+        pillar2Text: "આધાર, પાન, કાર્ડ અને ફોન નંબર આપોઆપ હટી જાય છે અને 5 મિનિટમાં ડેટા ડિલીટ થાય છે.",
+        pillar3Title: "7 ભારતીય ભાષાઓ",
+        pillar3Text: "આ ગાઇડને તમે ગમે ત્યારે તમારી પસંદગીની ભાષામાં બદલી શકો છો.",
+        filterAll: "બધા માટે",
+        filterCitizen: "👤 સામાન્ય નાગરિકો અને પરિવારો",
+        filterCampus: "🎓 કોલેજો અને ક્રિએટર્સ",
+        filterStartup: "🏢 સ્ટાર્ટઅપ્સ અને ડેવલપર્સ",
+        citBadge: "સામાન્ય નાગરિકો માટે — ₹0 ફ્રી",
+        citTitle: "સામાન્ય યુઝર્સ અને પરિવારો કેવી રીતે સુરક્ષિત રહે",
+        citDesc: "માતા-પિતા, વિદ્યાર્થીઓ અને સિનિયર સિટિઝન્સ માટે — કોઈ કોડિંગની જરૂર નથી.",
+        citF1Title: "1. આપોઆપ થતી સુરક્ષા (Zero Effort)",
+        citF1Text: "ફોનમાં 1 મિનિટમાં Private DNS અને લેપટોપમાં Chrome Extension v2 લગાવો. WhatsApp Web અને Gmail પર નકલી લિંક્સ આપોઆપ પકડાઈ જશે.",
+        citF2Title: "2. સ્કેમ, UPI QR અને APK તપાસ",
+        citF2Text: "શંકાસ્પદ UPI QR, ડિજિટલ અરેસ્ટ મેસેજ કે .apk ફાઇલ ક્લિક કરતા પહેલા તરત તપાસો.",
+        citF3Title: "3. AI વોઇસ-ક્લોન અને ડીપફેક સુરક્ષા",
+        citF3Text: "સગાના અવાજમાં પૈસા માંગવામાં આવે તો Deepfake Shield અને ફેમિલી કોલબેક પ્રોટોકોલ વાપરો.",
+        citF4Title: "4. 1930 ગોલ્ડન-અવર એવિડન્સ કિટ",
+        citF4Text: "ફ્રોડ થાય તો 1930 અને cybercrime.gov.in માટે SHA-256 પુરાવા પેકેટ બનાવો.",
+        citStepsTitle: "આજે જ કેવી રીતે શરૂ કરવું (3 સરળ પગલાં)",
+        citS1: "2-મિનિટ સાયબર શિક્ષા ખોલીને પરિવારના WhatsApp ગ્રુપમાં શેર કરો.",
+        citS2: "માતા-પિતાના ફોનમાં Private DNS અને લેપટોપમાં Chrome Extension v2 ચાલુ કરો.",
+        citS3: "શંકાસ્પદ લિંક કે QR તપાસવા માટે આ સાઇટને બુકમાર્ક કરો.",
+        citCta1: "2-મિનિટ સાયબર શિક્ષા →",
+        citCta2: "મુખ્ય સ્કેમ શીલ્ડ હબ →",
+        camBadge: "કોલેજો અને ક્રિએટર્સ માટે",
+        camTitle: "કોલેજો અને ક્રિએટર્સ રક્ષાનેટ કેવી રીતે વાપરે",
+        camDesc: "કોલેજ પોર્ટલ્સ, વિદ્યાર્થી ક્લબ અને કન્ટેન્ટ ક્રિએટર્સ માટે.",
+        camF1Title: "1. 2-લાઇન વેબસાઇટ વિજેટ",
+        camF1Text: "તમારી કોલેજ વેબસાઇટ કે બ્લોગમાં widget.js ની માત્ર 2 લાઇન ઉમેરો.",
+        camF2Title: "2. 7 ભાષાઓમાં જાગૃતિ",
+        camF2Text: "પ્રાદેશિક ભાષાની સ્ક્રિપ્ટ્સ અને સાયબર શિક્ષા કાર્ડ્સ સાથે કેમ્પસમાં જાગૃતિ ફેલાવો.",
+        camStepsTitle: "કેમ્પસમાં કેવી રીતે લાગુ કરવું",
+        camS1: "તમારા પોર્ટલ ફૂટરમાં docs/widget.js ઉમેરો.",
+        camS2: "વિદ્યાર્થી ગ્રુપ્સમાં docs/shiksha.html શેર કરો.",
+        camS3: "વાયરલ મેસેજ ફોરવર્ડ કરતા પહેલા ફેક્ટ-ચેક કરો.",
+        staBadge: "સ્ટાર્ટઅપ્સ અને ડેવલપર્સ માટે",
+        staTitle: "સ્ટાર્ટઅપ્સ અને ટેક ટીમો કેવી રીતે જોડાય",
+        staDesc: "B2B APIs, પેસિવ OWASP હેડર ઓડિટ અને દર 6 કલાકે અપડેટ થતી ઓપન બ્લોકલિસ્ટ ફીડ્સ.",
+        staF1Title: "1. B2B થ્રેટ ઇન્ટેલિજન્સ API",
+        staF1Text: "SHA-256 API-Key સાથે /v1/b2b/scam-check અને /v1/b2b/upi-qr-check જોડો.",
+        staF2Title: "2. 1-ક્લિક પેસિવ OWASP ઓડિટ",
+        staF2Text: "TLS, HSTS, CSP અને CORS તપાસીને A+ થી F ગ્રેડ મેળવો.",
+        staF3Title: "3. ઓપન 6-કલાકની બ્લોકલિસ્ટ ફીડ્સ",
+        staF3Text: "blocklist.json અને dns_blocklist.txt ને ફાયરવોલ કે AdGuard માં વાપરો.",
+        staF4Title: "4. DPDP PII ઓટો-સુરક્ષા",
+        staF4Text: "દરેક API રિક્વેસ્ટમાં આધાર, પાન અને ફોન નંબર આપોઆપ માસ્ક થઈ જાય છે.",
+        staStepsTitle: "5 મિનિટમાં શરૂઆત કરો",
+        staS1: "api-docs.html માંથી cURL ઉદાહરણો કોપી કરો.",
+        staS2: "dns_blocklist.txt ને તમારા ઓફિસ DNS માં ઉમેરો.",
+        staS3: "લોન્ચ પહેલા પેસિવ OWASP હેડર ઓડિટ ચલાવો.",
+        staCta1: "B2B API ડોક્સ ખોલો →",
+        emBadge: "ઇમરજન્સી અને વિશ્વાસ",
+        emTitle: "1930 હેલ્પલાઇન અને ઇન્ડિયા DPDP પ્રાઇવસી",
+        emDesc: "ઓનલાઇન છેતરપિંડી થાય તો તરત 1930 પર કોલ કરો અને cybercrime.gov.in પર ફરિયાદ કરો. રક્ષાનેટ ક્યારેય યુઝર ડેટા વેચતું નથી.",
+        emCta: "સંપૂર્ણ DPDP પ્રાઇવસી પોલિસી વાંચો →"
+      },
+      bn: {
+        brandTitle: "রক্ষানেট ইন্ডিয়া 3.0 — ইউজার গাইড",
+        sidebarTitle: "গাইড মেনু",
+        navMission: "1. রক্ষানেট কী এবং উদ্দেশ্য",
+        navCitizens: "2. সাধারণ নাগরিক ও পরিবার",
+        navCampus: "3. কলেজ, ক্যাম্পাস ও ক্রিয়েটর",
+        navStartups: "4. স্টার্টআপ ও ডেভেলপার",
+        navEmergency: "5. 1930 হেল্পলাইন ও প্রাইভেসি",
+        linkHub: "← মূল ওয়েবসাইটে ফিরে যান",
+        linkShiksha: "📚 2-মিনিট সাইবার শিক্ষা",
+        linkApi: "⚙️ B2B API ও থ্রেট ফিড",
+        linkPrivacy: "🔒 ইন্ডিয়া DPDP প্রাইভেসি পলিসি",
+        heroTitle: "রক্ষানেট ইন্ডিয়া 3.0 — সবার জন্য সহজ গাইড",
+        heroDesc: "ডিজিটাল অ্যারেস্ট কল, ভুয়া UPI QR, OTP চোর APK ফাইল এবং AI ভয়েস-ক্লোন প্রতারণা থেকে ভারতের প্রতিটি নাগরিক ও স্টার্টআপকে বাঁচানোর 24x7 ফ্রি AI সাইবার ঢাল।",
+        pillar1Title: "উদ্দেশ্য: নাগরিকদের জন্য চিরকাল ফ্রি",
+        pillar1Text: "সাধারণ নাগরিক ও পরিবারের জন্য প্রতিটি সুরক্ষা ফিচার 100% ফ্রি এবং বিজ্ঞাপনমুক্ত।",
+        pillar2Title: "জিরো-ট্র্যাকিং প্রাইভেসি (DPDP)",
+        pillar2Text: "আধার, প্যান, কার্ড ও ফোন নম্বর স্বয়ংক্রিয়ভাবে মুছে যায় এবং 5 মিনিটে ডেটা ডিলিট হয়।",
+        pillar3Title: "7টি ভারতীয় ভাষা",
+        pillar3Text: "এই গাইডটি যেকোনো সময় আপনার নিজের ভাষায় পরিবর্তন করতে পারবেন।",
+        filterAll: "সবার জন্য",
+        filterCitizen: "👤 সাধারণ নাগরিক ও পরিবার",
+        filterCampus: "🎓 কলেজ ও ক্রিয়েটর",
+        filterStartup: "🏢 স্টার্টআপ ও ডেভেলপার",
+        citBadge: "সাধারণ নাগরিকদের জন্য — ₹0 ফ্রি",
+        citTitle: "সাধারণ ব্যবহারকারী ও পরিবার কীভাবে নিরাপদ থাকবেন",
+        citDesc: "অভিভাবক, শিক্ষার্থী এবং প্রবীণ নাগরিকদের জন্য — কোনো কোডিংয়ের প্রয়োজন নেই।",
+        citF1Title: "1. স্বয়ংক্রিয় সুরক্ষা (Zero Effort)",
+        citF1Text: "ফোনে 1 মিনিটে Private DNS এবং ল্যাপটপে Chrome Extension v2 সেট করুন। WhatsApp Web ও Gmail-এ ভুয়া লিংক নিজে থেকেই ধরা পড়বে।",
+        citF2Title: "2. স্ক্যাম, UPI QR ও APK যাচাই",
+        citF2Text: "সন্দেহজনক UPI QR, ডিজিটাল অ্যারেস্ট মেসেজ বা .apk ফাইল ক্লিক করার আগে সাথে সাথে যাচাই করুন।",
+        citF3Title: "3. AI ভয়েস-ক্লোন ও ডিপফেক সুরক্ষা",
+        citF3Text: "আত্মীয়ের কণ্ঠে জরুরি টাকা চাইলে Deepfake Shield এবং ফ্যামিলি কলব্যাক প্রোটোকল ব্যবহার করুন।",
+        citF4Title: "4. 1930 গোল্ডেন-আওয়ার এভিডেন্স কিট",
+        citF4Text: "প্রতারণা হলে 1930 এবং cybercrime.gov.in-এ অভিযোগের জন্য SHA-256 প্রমাণ প্যাকেট তৈরি করুন।",
+        citStepsTitle: "আজই শুরু করার 3টি সহজ ধাপ",
+        citS1: "2-মিনিট সাইবার শিক্ষা খুলে পরিবারের WhatsApp গ্রুপে শেয়ার করুন।",
+        citS2: "বাবা-মায়ের ফোনে Private DNS এবং ল্যাপটপে Chrome Extension v2 চালু করুন।",
+        citS3: "সন্দেহজনক লিংক বা QR যাচাই করতে এই সাইটটি বুকমার্ক করুন।",
+        citCta1: "2-মিনিট সাইবার শিক্ষা →",
+        citCta2: "মূল স্ক্যাম শিল্ড হাব →",
+        camBadge: "কলেজ ও ক্রিয়েটরদের জন্য",
+        camTitle: "কলেজ ও ক্রিয়েটররা কীভাবে রক্ষানেট ব্যবহার করবেন",
+        camDesc: "কলেজ পোর্টাল, স্টুডেন্ট ক্লাব এবং কনটেন্ট ক্রিয়েটরদের জন্য।",
+        camF1Title: "1. 2-লাইনের ওয়েবসাইট উইজেট",
+        camF1Text: "আপনার কলেজ ওয়েবসাইট বা ব্লগে widget.js-এর মাত্র 2 লাইন যোগ করুন।",
+        camF2Title: "2. 7 ভাষায় সচেতনতা ও শর্টস",
+        camF2Text: "আঞ্চলিক ভাষার স্ক্রিপ্ট ও সাইবার শিক্ষা কার্ড দিয়ে ক্যাম্পাসে সচেতনতা চালান।",
+        camStepsTitle: "ক্যাম্পাসে কীভাবে প্রয়োগ করবেন",
+        camS1: "পোর্টালের ফুটারে docs/widget.js যোগ করুন।",
+        camS2: "শিক্ষার্থী গ্রুপে docs/shiksha.html শেয়ার করুন।",
+        camS3: "ভাইরাল মেসেজ ফরোয়ার্ড করার আগে ফ্যাক্ট-চেক করুন।",
+        staBadge: "স্টার্টআপ ও ডেভেলপারদের জন্য",
+        staTitle: "স্টার্টআপ ও টেক টিম কীভাবে ইন্টিগ্রেট করবেন",
+        staDesc: "B2B API, প্যাসিভ OWASP হেডার অডিট এবং প্রতি 6 ঘণ্টায় আপডেট হওয়া ওপেন ব্লকলিস্ট ফিড।",
+        staF1Title: "1. B2B থ্রেট ইন্টেলিজেন্স API",
+        staF1Text: "SHA-256 API-Key সহ /v1/b2b/scam-check ও /v1/b2b/upi-qr-check ব্যবহার করুন।",
+        staF2Title: "2. 1-ক্লিক প্যাসিভ OWASP অডিট",
+        staF2Text: "TLS, HSTS, CSP এবং CORS যাচাই করে A+ থেকে F গ্রেড পান।",
+        staF3Title: "3. ওপেন 6-ঘণ্টার ব্লকলিস্ট ফিড",
+        staF3Text: "blocklist.json এবং dns_blocklist.txt সরাসরি ফায়ারওয়াল বা AdGuard-এ যুক্ত করুন।",
+        staF4Title: "4. DPDP PII স্বয়ংক্রিয় সুরক্ষা",
+        staF4Text: "প্রতিটি API রিকোয়েস্টে আধার, প্যান ও ফোন নম্বর স্বয়ংক্রিয়ভাবে মাস্ক হয়।",
+        staStepsTitle: "5 মিনিটে শুরু করুন",
+        staS1: "api-docs.html থেকে cURL উদাহরণ কপি করুন।",
+        staS2: "কোনো কী ছাড়াই dns_blocklist.txt আপনার অফিস DNS-এ যুক্ত করুন।",
+        staS3: "লঞ্চের আগে প্যাসিভ OWASP হেডার অডিট চালান।",
+        staCta1: "B2B API ডক্স খুলুন →",
+        emBadge: "জরুরি সহায়তা ও বিশ্বাস",
+        emTitle: "1930 হেল্পলাইন ও ইন্ডিয়া DPDP প্রাইভেসি",
+        emDesc: "আর্থিক প্রতারণা হলে সাথে সাথে 1930-এ কল করুন এবং cybercrime.gov.in-এ রিপোর্ট করুন। রক্ষানেট কখনো ইউজার ডেটা বিক্রি করে না।",
+        emCta: "সম্পূর্ণ DPDP প্রাইভেসি পলিসি পড়ুন →"
+      }
+    };
+
+    function applyLanguage(lang) {
+      const dict = I18N[lang] || I18N.en;
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-lang") === lang);
+      });
+      try { localStorage.setItem("rakshanet_lang", lang); } catch (_) {}
+    }
+
+    function applyFilter(filter) {
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-filter") === filter);
+      });
+      document.querySelectorAll("[data-audience]").forEach((sec) => {
+        const audience = sec.getAttribute("data-audience");
+        sec.classList.toggle("hidden", filter !== "all" && audience !== filter);
+      });
+    }
+
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyLanguage(btn.getAttribute("data-lang")));
+    });
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyFilter(btn.getAttribute("data-filter")));
+    });
+
+    let savedLang = "en";
+    try { savedLang = localStorage.getItem("rakshanet_lang") || "en"; } catch (_) {}
+    applyLanguage(I18N[savedLang] ? savedLang : "en");
+  </script>
+</body>
+</html>
