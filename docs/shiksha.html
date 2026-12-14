@@ -4,173 +4,474 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2-Minute Cyber Shiksha — RakshaNet India 3.0</title>
-  <meta name="description" content="2-Minute Hindi & English Cyber Survival Guides for Indian Parents, Senior Citizens & College Students. Built solo by Devansh Shukla." />
   <style>
     :root {
-      --bg: #ffffff;
-      --ink: #0f172a;
-      --muted: #475569;
+      --bg: #f8fafc;
+      --card: #ffffff;
       --border: #e2e8f0;
-      --red-bg: #fef2f2;
-      --red-ink: #991b1b;
-      --green-bg: #f0fdf4;
-      --green-ink: #166534;
-      --blue-bg: #eff6ff;
-      --blue-ink: #1e40af;
-      --amber-bg: #fffbeb;
-      --amber-ink: #92400e;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0f172a;
+      --red: #dc2626;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
       background: var(--bg);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
-      line-height: 1.6;
+      color: var(--text);
+      line-height: 1.65;
     }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 24px 18px 64px; }
     .topbar {
-      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-      justify-content: space-between; border-bottom: 1px solid var(--border);
-      padding-bottom: 14px; margin-bottom: 24px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
-    .brand { font-size: 18px; font-weight: 800; color: var(--ink); text-decoration: none; }
-    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
-    .pill {
-      display: inline-block; padding: 7px 14px; border-radius: 999px;
-      font-size: 13px; font-weight: 600; text-decoration: none;
-      border: 1px solid var(--border); color: var(--ink); background: #f8fafc;
+    .brand {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--text);
+      text-decoration: none;
     }
-    .pill-sos { background: #dc2626; color: #ffffff; border-color: #dc2626; }
-    h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.2; margin: 0 0 10px; }
-    .lead { color: var(--muted); font-size: 16px; margin: 0 0 24px; max-width: 720px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 32px; }
-    .card { border: 1px solid var(--border); border-radius: 14px; padding: 18px; background: #ffffff; }
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill-link {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .pill-link:hover { background: #e2e8f0; }
+    .call-btn {
+      background: var(--red);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+    }
+    .lang-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+    .lang-btn {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.65rem;
+      line-height: 1.25;
+    }
+    .subtitle {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
     .tag {
-      display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px;
-      border-radius: 999px; margin-bottom: 8px; text-transform: uppercase;
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
     }
-    .tag-red { background: var(--red-bg); color: var(--red-ink); }
-    .tag-amber { background: var(--amber-bg); color: var(--amber-ink); }
-    .tag-blue { background: var(--blue-bg); color: var(--blue-ink); }
-    .tag-green { background: var(--green-bg); color: var(--green-ink); }
-    .card h2 { font-size: 17px; margin: 0 0 8px; }
-    .hi { font-size: 14px; color: #1e293b; background: #f8fafc; padding: 10px 12px; border-radius: 10px; margin: 10px 0 0; border-left: 3px solid #0f172a; }
-    .section-title { font-size: 22px; margin: 34px 0 12px; }
-    .steps { padding-left: 20px; margin: 8px 0 0; color: var(--muted); font-size: 14px; }
-    .steps li { margin-bottom: 6px; }
-    .codebox {
-      background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
-      overflow-x: auto; margin-top: 10px;
+    .tag-red { background: #fef2f2; color: #b91c1c; }
+    .tag-amber { background: #fffbeb; color: #b45309; }
+    .tag-blue { background: #eff6ff; color: #1d4ed8; }
+    .tag-green { background: #ecfdf5; color: #047857; }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
     }
-    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-    .btn {
-      display: inline-block; padding: 10px 16px; border-radius: 10px; font-size: 13px;
-      font-weight: 700; text-decoration: none; cursor: pointer; border: none;
+    .card p {
+      margin: 0 0 12px;
+      color: #334155;
+      font-size: 0.94rem;
     }
-    .btn-wa { background: #16a34a; color: #ffffff; }
-    .btn-dark { background: #0f172a; color: #ffffff; }
-    .sos-box {
-      background: var(--red-bg); border: 1px solid #fecaca; border-radius: 14px;
-      padding: 18px; margin-top: 28px; color: var(--red-ink);
+    .rule-box {
+      background: #f8fafc;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .section-title {
+      margin: 26px 0 12px;
+      font-size: 1.25rem;
+    }
+    .share-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .wa-btn {
+      display: inline-block;
+      background: #16a34a;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-decoration: none;
     }
     footer {
-      margin-top: 42px; padding-top: 16px; border-top: 1px solid var(--border);
-      font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.85rem;
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="topbar">
-      <a class="brand" href="./index.html">🛡️ RakshaNet India 3.0</a>
-      <nav class="nav-links">
-        <a class="pill" href="./index.html">← Main Defense Hub</a>
-        <a class="pill pill-sos" href="tel:1930">Call: 1930 →</a>
-      </nav>
-    </header>
+  <header class="topbar">
+    <a class="brand" href="index.html">🛡️ RakshaNet India 3.0</a>
+    <div class="nav-actions">
+      <a class="pill-link" href="index.html" data-i18n="btnHub">← Main Defense Hub</a>
+      <a class="pill-link" href="guide.html" data-i18n="btnGuide">📖 User Guide</a>
+      <a class="call-btn" href="tel:1930" data-i18n="btnCall">Call: 1930 →</a>
+    </div>
+  </header>
 
-    <h1>2-Minute Cyber Shiksha (परिवार और छात्रों की ढाल)</h1>
-    <p class="lead">
-      Share this 2-minute visual guide in your family WhatsApp group. Four golden rules that stop 95% of cyber frauds in India — completely free, forever.
-    </p>
-
-    <section class="grid">
-      <article class="card">
-        <span class="tag tag-red">Scam #1 • Critical</span>
-        <h2>Digital Arrest Video Call Fraud</h2>
-        <p>Fake CBI, ED, Police, Customs, or FedEx officers claim drugs were found in your parcel and keep you on Skype/WhatsApp video call demanding money into an "RBI verification account".</p>
-        <div class="hi"><strong>गोल्डन रूल:</strong> भारत में <strong>'Digital Arrest'</strong> जैसा कोई कानून नहीं होता! पुलिस या CBI कभी वीडियो कॉल पर गिरफ्तारी नहीं करती और न पैसे मांगती है। तुरंत कॉल काटें।</div>
-      </article>
-
-      <article class="card">
-        <span class="tag tag-red">Scam #2 • UPI Trap</span>
-        <h2>QR Scan / UPI PIN to Receive Money</h2>
-        <p>Fake OLX Army buyers, cashback offers, or electricity bill scammers send a QR code or collect request saying "Enter UPI PIN to receive your refund".</p>
-        <div class="hi"><strong>गोल्डन रूल:</strong> पैसे <strong>प्राप्त (Receive)</strong> करने के लिए कभी UPI PIN, OTP या QR स्कैन नहीं करना पड़ता! PIN सिर्फ पैसे <strong>कटने (Debit)</strong> पर लगता है।</div>
-      </article>
-
-      <article class="card">
-        <span class="tag tag-amber">Scam #3 • Android Trojan</span>
-        <h2>WhatsApp .apk Malware Files</h2>
-        <p>Scammers send <code>RTO_Challan.apk</code>, <code>PM_Kisan.apk</code>, <code>SBI_KYC.apk</code>, or <code>Wedding_Card.apk</code> on WhatsApp. Installing it silently steals every bank OTP SMS.</p>
-        <div class="hi"><strong>गोल्डन रूल:</strong> WhatsApp या SMS से आई कोई भी <strong>.apk</strong> फाइल कभी इंस्टॉल न करें। गलती से हो जाए तो फोन तुरंत <strong>Airplane Mode</strong> में डालकर ऐप हटाएं।</div>
-      </article>
-
-      <article class="card">
-        <span class="tag tag-blue">Scam #4 • Students</span>
-        <h2>Fake Part-Time Job &amp; Internship Tasks</h2>
-        <p>Messages promising ₹3,000–₹8,000/day for liking YouTube videos or Google reviews, or off-campus internships demanding a "registration / security deposit".</p>
-        <div class="hi"><strong>गोल्डन रूल:</strong> असली कंपनी कभी नौकरी या इंटर्नशिप के लिए रजिस्ट्रेशन फीस या Telegram 'Prepaid Task' में पैसे जमा करने को नहीं कहती।</div>
-      </article>
-    </section>
-
-    <h2 class="section-title">1-Minute Automatic Background Protection (Zero Daily Effort)</h2>
-    <section class="grid">
-      <div class="card">
-        <span class="tag tag-green">Automatic • Phone</span>
-        <h2>1-Min Private DNS Shield (Android)</h2>
-        <ol class="steps">
-          <li>Open <strong>Settings → Network &amp; Internet → Private DNS</strong>.</li>
-          <li>Select <strong>Private DNS provider hostname</strong>.</li>
-          <li>Enter <code>dns.adguard-dns.com</code> and tap <strong>Save</strong> (blocks known phishing &amp; malware domains automatically).</li>
-        </ol>
-      </div>
-
-      <div class="card">
-        <span class="tag tag-green">Automatic • Laptop</span>
-        <h2>Chrome Extension v2 Live Shield</h2>
-        <ol class="steps">
-          <li>Open Chrome and visit <code>chrome://extensions</code>.</li>
-          <li>Enable <strong>Developer Mode</strong> (top-right toggle).</li>
-          <li>Click <strong>Load unpacked</strong> → select the <code>extension/</code> folder for live WhatsApp Web, Gmail &amp; YouTube warnings.</li>
-        </ol>
-      </div>
-    </section>
-
-    <h2 class="section-title">Campus Cyber Volunteers &amp; Website Embed</h2>
-    <div class="card">
-      <p>Engineering colleges, student clubs, and Indian news portals can help protect families by sharing our 1-minute automatic setup guides or embedding the free RakshaNet verifier widget:</p>
-      <pre class="codebox">&lt;div id="rakshanet-verify-widget"&gt;&lt;/div&gt;
-&lt;script src="https://devanshshukla938.github.io/RakshaNet/widget.js" defer&gt;&lt;/script&gt;</pre>
-      <div class="btn-row">
-        <a class="btn btn-wa" href="https://wa.me/?text=2-Minute%20Cyber%20Shiksha%20by%20RakshaNet%20India%20%E2%80%94%20Stop%20Digital%20Arrest%2C%20UPI%20QR%20%26%20APK%20Scams%3A%20https%3A%2F%2Fdevanshshukla938.github.io%2FRakshaNet%2Fshiksha.html" target="_blank" rel="noopener noreferrer">Share in Family WhatsApp Group →</a>
-        <a class="btn btn-dark" href="./index.html">Open Live Threat Desk →</a>
-      </div>
+  <main class="container">
+    <div class="lang-bar" role="group" aria-label="Language Switcher">
+      <button class="lang-btn active" data-lang="en">English</button>
+      <button class="lang-btn" data-lang="hi">हिन्दी</button>
+      <button class="lang-btn" data-lang="mr">मराठी</button>
+      <button class="lang-btn" data-lang="ta">தமிழ்</button>
+      <button class="lang-btn" data-lang="te">తెలుగు</button>
+      <button class="lang-btn" data-lang="gu">ગુજરાતી</button>
+      <button class="lang-btn" data-lang="bn">বাংলা</button>
     </div>
 
-    <div class="sos-box">
-      <strong>Victim of Cyber Fraud? Act Within the Golden Hour!</strong><br />
-      1. Call <strong>1930</strong> immediately (National Cyber Crime Helpline) to freeze fraudulent transfers.<br />
-      2. File an official complaint at <strong>https://cybercrime.gov.in</strong>.<br />
-      3. Report scam phone numbers &amp; SMS on Sanchar Saathi <strong>Chakshu</strong> (<strong>https://sancharsaathi.gov.in</strong>).
-    </div>
+    <h1 data-i18n="pageTitle">2-Minute Cyber Shiksha (Family &amp; Student Shield)</h1>
+    <p class="subtitle" data-i18n="pageSubtitle">Share this 2-minute visual guide in your family WhatsApp group. Four golden rules that stop 95% of cyber frauds in India — completely free, forever.</p>
+
+    <article class="card">
+      <span class="tag tag-red" data-i18n="c1Tag">SCAM #1 • CRITICAL</span>
+      <h2 data-i18n="c1Title">Digital Arrest Video Call Fraud</h2>
+      <p data-i18n="c1Desc">Fake CBI, ED, Police, Customs, or FedEx officers claim drugs were found in your parcel and keep you on Skype/WhatsApp video call demanding money into an "RBI verification account".</p>
+      <div class="rule-box" data-i18n="c1Rule">Golden Rule: There is NO law called "Digital Arrest" in India! Police or CBI never arrest anyone over a video call or ask for money. Hang up immediately.</div>
+    </article>
+
+    <article class="card">
+      <span class="tag tag-red" data-i18n="c2Tag">SCAM #2 • UPI TRAP</span>
+      <h2 data-i18n="c2Title">QR Scan / UPI PIN to Receive Money</h2>
+      <p data-i18n="c2Desc">Fake OLX buyers, cashback offers, or electricity bill scammers send a QR code or collect request saying "Enter UPI PIN to receive your refund".</p>
+      <div class="rule-box" data-i18n="c2Rule">Golden Rule: You NEVER need a UPI PIN, OTP, or QR scan to RECEIVE money! UPI PIN is only required when money is DEBITED from your account.</div>
+    </article>
+
+    <article class="card">
+      <span class="tag tag-amber" data-i18n="c3Tag">SCAM #3 • ANDROID TROJAN</span>
+      <h2 data-i18n="c3Title">WhatsApp .apk Malware Files</h2>
+      <p data-i18n="c3Desc">Scammers send RTO_Challan.apk, PM_Kisan.apk, SBI_KYC.apk, or Wedding_Card.apk on WhatsApp. Installing it silently steals every bank OTP SMS.</p>
+      <div class="rule-box" data-i18n="c3Rule">Golden Rule: Never install any .apk file received on WhatsApp or SMS. If installed by mistake, turn on Airplane Mode immediately and uninstall it.</div>
+    </article>
+
+    <article class="card">
+      <span class="tag tag-blue" data-i18n="c4Tag">SCAM #4 • STUDENTS</span>
+      <h2 data-i18n="c4Title">Fake Part-Time Job &amp; Internship Tasks</h2>
+      <p data-i18n="c4Desc">Messages promising ₹3,000–₹8,000/day for liking YouTube videos or Google reviews, or off-campus internships demanding a "registration / security deposit".</p>
+      <div class="rule-box" data-i18n="c4Rule">Golden Rule: A genuine company never asks for registration fees or Telegram "Prepaid Task" deposits for a job or internship.</div>
+    </article>
+
+    <h2 class="section-title" data-i18n="autoTitle">1-Minute Automatic Background Protection (Zero Daily Effort)</h2>
+    <article class="card">
+      <span class="tag tag-green" data-i18n="autoTag">SET ONCE • PROTECTED 24x7</span>
+      <h2 data-i18n="dnsTitle">1. Phone Private DNS &amp; 2. Chrome Extension v2</h2>
+      <p data-i18n="dnsDesc">Turn on Private DNS in Android/iPhone settings using our 6-hourly updated dns_blocklist.txt, and load RakshaNet Chrome Extension v2 on desktop to auto-warn on WhatsApp Web, Gmail, and YouTube — 100% on-device with zero tracking.</p>
+      <div class="rule-box" data-i18n="emRule">Emergency Golden Hour: If money is debited in a scam, call 1930 immediately and report on cybercrime.gov.in and Sanchar Saathi Chakshu.</div>
+      <div class="share-bar">
+        <a class="wa-btn" id="wa-share-btn" target="_blank" rel="noopener" href="https://wa.me/?text=Stay%20safe%20from%20Digital%20Arrest%2C%20UPI%20QR%20%26%20APK%20scams%20%E2%80%94%202-Minute%20Cyber%20Shiksha%20by%20RakshaNet%20India%3A%20https%3A%2F%2Fdevanshshukla938.github.io%2FRakshaNet%2Fshiksha.html" data-i18n="waShare">Share in Family WhatsApp Group →</a>
+      </div>
+    </article>
 
     <footer>
-      <span>🛡️ RakshaNet India 3.0 — Free Forever for Every Indian Citizen</span>
+      <span>🛡️ RakshaNet India 3.0 — 2-Minute Cyber Shiksha (Free Forever)</span>
       <span>Built &amp; Maintained Solo by <strong>Devansh Shukla</strong></span>
     </footer>
-  </div>
+  </main>
+
+  <script>
+    const I18N = {
+      en: {
+        btnHub: "← Main Defense Hub",
+        btnGuide: "📖 User Guide",
+        btnCall: "Call: 1930 →",
+        pageTitle: "2-Minute Cyber Shiksha (Family & Student Shield)",
+        pageSubtitle: "Share this 2-minute visual guide in your family WhatsApp group. Four golden rules that stop 95% of cyber frauds in India — completely free, forever.",
+        c1Tag: "SCAM #1 • CRITICAL",
+        c1Title: "Digital Arrest Video Call Fraud",
+        c1Desc: "Fake CBI, ED, Police, Customs, or FedEx officers claim drugs were found in your parcel and keep you on Skype/WhatsApp video call demanding money into an 'RBI verification account'.",
+        c1Rule: "Golden Rule: There is NO law called 'Digital Arrest' in India! Police or CBI never arrest anyone over a video call or ask for money. Hang up immediately.",
+        c2Tag: "SCAM #2 • UPI TRAP",
+        c2Title: "QR Scan / UPI PIN to Receive Money",
+        c2Desc: "Fake OLX buyers, cashback offers, or electricity bill scammers send a QR code or collect request saying 'Enter UPI PIN to receive your refund'.",
+        c2Rule: "Golden Rule: You NEVER need a UPI PIN, OTP, or QR scan to RECEIVE money! UPI PIN is only required when money is DEBITED from your account.",
+        c3Tag: "SCAM #3 • ANDROID TROJAN",
+        c3Title: "WhatsApp .apk Malware Files",
+        c3Desc: "Scammers send RTO_Challan.apk, PM_Kisan.apk, SBI_KYC.apk, or Wedding_Card.apk on WhatsApp. Installing it silently steals every bank OTP SMS.",
+        c3Rule: "Golden Rule: Never install any .apk file received on WhatsApp or SMS. If installed by mistake, turn on Airplane Mode immediately and uninstall it.",
+        c4Tag: "SCAM #4 • STUDENTS",
+        c4Title: "Fake Part-Time Job & Internship Tasks",
+        c4Desc: "Messages promising ₹3,000–₹8,000/day for liking YouTube videos or Google reviews, or off-campus internships demanding a 'registration / security deposit'.",
+        c4Rule: "Golden Rule: A genuine company never asks for registration fees or Telegram 'Prepaid Task' deposits for a job or internship.",
+        autoTitle: "1-Minute Automatic Background Protection (Zero Daily Effort)",
+        autoTag: "SET ONCE • PROTECTED 24x7",
+        dnsTitle: "1. Phone Private DNS & 2. Chrome Extension v2",
+        dnsDesc: "Turn on Private DNS in Android/iPhone settings using our 6-hourly updated dns_blocklist.txt, and load RakshaNet Chrome Extension v2 on desktop to auto-warn on WhatsApp Web, Gmail, and YouTube — 100% on-device with zero tracking.",
+        emRule: "Emergency Golden Hour: If money is debited in a scam, call 1930 immediately and report on cybercrime.gov.in and Sanchar Saathi Chakshu.",
+        waShare: "Share in Family WhatsApp Group →"
+      },
+      hi: {
+        btnHub: "← मुख्य वेबसाइट हब",
+        btnGuide: "📖 यूज़र गाइड",
+        btnCall: "कॉल: 1930 →",
+        pageTitle: "2-मिनट साइबर शिक्षा (परिवार और छात्रों की ढाल)",
+        pageSubtitle: "इस 2-मिनट की गाइड को अपने परिवार के WhatsApp ग्रुप में भेजें। ये 4 गोल्डन नियम भारत के 95% साइबर फ्रॉड रोक देते हैं — हमेशा 100% फ्री।",
+        c1Tag: "स्कैम #1 • बेहद गंभीर",
+        c1Title: "डिजिटल अरेस्ट वीडियो कॉल फ्रॉड",
+        c1Desc: "नकली CBI, ED, पुलिस या कस्टम अधिकारी बनकर ठग कहते हैं कि आपके पार्सल में ड्रग्स मिले हैं और Skype/WhatsApp वीडियो कॉल पर रखकर 'RBI वेरिफिकेशन अकाउंट' में पैसे मांगते हैं।",
+        c1Rule: "गोल्डन रूल: भारत में 'Digital Arrest' जैसा कोई कानून नहीं होता! पुलिस या CBI कभी वीडियो कॉल पर गिरफ्तारी नहीं करती और न पैसे मांगती है। तुरंत कॉल काटें।",
+        c2Tag: "स्कैम #2 • UPI जाल",
+        c2Title: "पैसे पाने के लिए QR स्कैन या UPI PIN",
+        c2Desc: "नकली OLX खरीदार, कैशबैक ऑफर या बिजली बिल ठग QR कोड या कलेक्ट रिक्वेस्ट भेजकर कहते हैं — 'रिफंड पाने के लिए अपना UPI PIN डालें'।",
+        c2Rule: "गोल्डन रूल: पैसे प्राप्त (Receive) करने के लिए कभी UPI PIN, OTP या QR स्कैन नहीं करना पड़ता! PIN सिर्फ पैसे कटने (Debit) पर लगता है।",
+        c3Tag: "स्कैम #3 • एंड्रॉयड वायरस",
+        c3Title: "WhatsApp पर आने वाली .apk फाइल्स",
+        c3Desc: "ठग WhatsApp पर RTO_Challan.apk, PM_Kisan.apk, SBI_KYC.apk या Wedding_Card.apk भेजते हैं। इसे इंस्टॉल करते ही आपके बैंक के सारे OTP चुपचाप चोरी हो जाते हैं।",
+        c3Rule: "गोल्डन रूल: WhatsApp या SMS से आई कोई भी .apk फाइल कभी इंस्टॉल न करें। गलती से हो जाए तो फोन तुरंत Airplane Mode में डालकर ऐप हटाएं।",
+        c4Tag: "स्कैम #4 • छात्रों के लिए",
+        c4Title: "नकली पार्ट-टाइम जॉब और इंटर्नशिप टास्क",
+        c4Desc: "YouTube वीडियो लाइक करने या Google रिव्यू के ₹3,000–₹8,000/दिन का लालच, या इंटर्नशिप के नाम पर 'रजिस्ट्रेशन / सिक्योरिटी फीस' मांगने वाले मैसेज।",
+        c4Rule: "गोल्डन रूल: असली कंपनी कभी नौकरी या इंटर्नशिप के लिए रजिस्ट्रेशन फीस या Telegram 'Prepaid Task' में पैसे जमा करने को नहीं कहती।",
+        autoTitle: "1-मिनट ऑटोमैटिक बैकग्राउंड सुरक्षा (रोज़ कोई मेहनत नहीं)",
+        autoTag: "एक बार सेट करें • 24x7 सुरक्षित",
+        dnsTitle: "1. फोन Private DNS और 2. Chrome Extension v2",
+        dnsDesc: "फोन सेटिंग में Private DNS चालू करें और लैपटॉप पर RakshaNet Chrome Extension v2 लगाएं — WhatsApp Web, Gmail और YouTube पर फेक लिंक अपने आप पकड़े जाएंगे (ज़ीरो ट्रैकिंग)।",
+        emRule: "गोल्डन आवर इमरजेंसी: अगर फ्रॉड में पैसे कट जाएं तो तुरंत 1930 पर कॉल करें और cybercrime.gov.in व संचार साथी चक्षु पर रिपोर्ट करें।",
+        waShare: "परिवार के WhatsApp ग्रुप में शेयर करें →"
+      },
+      mr: {
+        btnHub: "← मुख्य वेबसाइट हब",
+        btnGuide: "📖 मार्गदर्शक",
+        btnCall: "कॉल: 1930 →",
+        pageTitle: "2-मिनिटे सायबर शिक्षा (कुटुंब आणि विद्यार्थ्यांचे कवच)",
+        pageSubtitle: "ही 2-मिनिटांची मार्गदर्शिका तुमच्या कुटुंबाच्या WhatsApp ग्रुपमध्ये शेअर करा. भारतातील 95% सायबर फसवणूक थांबवणारे 4 सुवर्ण नियम — कायम मोफत.",
+        c1Tag: "स्कॅम #1 • अत्यंत गंभीर",
+        c1Title: "डिजिटल अरेस्ट व्हिडिओ कॉल फसवणूक",
+        c1Desc: "बनावट CBI, ED किंवा पोलिस अधिकारी बनून ठग पार्सलमध्ये ड्रग्स सापडल्याची भीती दाखवतात आणि व्हिडिओ कॉलवर ठेवून पैसे मागतात.",
+        c1Rule: "सुवर्ण नियम: भारतात 'Digital Arrest' असा कोणताही कायदा नाही! पोलिस कधीही व्हिडिओ कॉलवर अटक करत नाहीत किंवा पैसे मागत नाहीत. ताबडतोब कॉल कट करा.",
+        c2Tag: "स्कॅम #2 • UPI सापळा",
+        c2Title: "पैसे मिळवण्यासाठी QR स्कॅन किंवा UPI PIN",
+        c2Desc: "बनावट OLX खरेदीदार किंवा कॅशबॅक ठग QR कोड पाठवून 'रिफंड मिळवण्यासाठी UPI PIN टाका' असे सांगतात.",
+        c2Rule: "सुवर्ण नियम: पैसे मिळवण्यासाठी (Receive) कधीही UPI PIN, OTP किंवा QR स्कॅन करावा लागत नाही! PIN फक्त पैसे जाताना (Debit) लागतो.",
+        c3Tag: "स्कॅम #3 • अँड्रॉइड व्हायरस",
+        c3Title: "WhatsApp वरील .apk मालवेअर फाइल्स",
+        c3Desc: "ठग RTO_Challan.apk, PM_Kisan.apk किंवा Wedding_Card.apk पाठवतात. हे इन्स्टॉल करताच बँकेचे सर्व OTP चोरले जातात.",
+        c3Rule: "सुवर्ण नियम: WhatsApp किंवा SMS वरून आलेली कोणतीही .apk फाइल कधीही इन्स्टॉल करू नका. चुकून झाल्यास लगेच Airplane Mode चालू करून ॲप काढा.",
+        c4Tag: "स्कॅम #4 • विद्यार्थ्यांसाठी",
+        c4Title: "बनावट पार्ट-टाइम नोकरी आणि इंटर्नशिप",
+        c4Desc: "YouTube व्हिडिओ लाइक करण्यासाठी दररोज ₹3,000–₹8,000 चे आमिष किंवा इंटर्नशिपसाठी रजिस्ट्रेशन फी मागणारे मेसेज.",
+        c4Rule: "सुवर्ण नियम: खरी कंपनी कधीही नोकरी किंवा इंटर्नशिपसाठी रजिस्ट्रेशन फी किंवा Telegram 'Prepaid Task' मध्ये पैसे मागत नाही.",
+        autoTitle: "1-मिनिट स्वयंचलित सुरक्षा (रोज काहीही करण्याची गरज नाही)",
+        autoTag: "एकदा सेट करा • 24x7 सुरक्षित",
+        dnsTitle: "1. फोन Private DNS आणि 2. Chrome Extension v2",
+        dnsDesc: "फोनमध्ये Private DNS सुरू करा आणि लॅपटॉपवर RakshaNet Chrome Extension v2 जोडा — WhatsApp Web, Gmail वर बनावट लिंक्स आपोआप ओळखल्या जातील.",
+        emRule: "आपत्कालीन मदत: फसवणूक झाल्यास ताबडतोब 1930 वर कॉल करा आणि cybercrime.gov.in व चक्षु पोर्टलवर तक्रार करा.",
+        waShare: "कुटुंबाच्या WhatsApp ग्रुपमध्ये शेअर करा →"
+      },
+      ta: {
+        btnHub: "← முதன்மை தளம்",
+        btnGuide: "📖 வழிகாட்டி",
+        btnCall: "அழை: 1930 →",
+        pageTitle: "2-நிமிட சைபர் கல்வி (குடும்பம் & மாணவர் கவசம்)",
+        pageSubtitle: "இந்த 2-நிமிட வழிகாட்டியை உங்கள் குடும்ப WhatsApp குழுவில் பகிரவும். இந்தியாவின் 95% சைபர் மோசடிகளைத் தடுக்கும் 4 பொன் விதிகள் — எப்போதும் இலவசம்.",
+        c1Tag: "மோசடி #1 • மிக ஆபத்தானது",
+        c1Title: "டிஜிட்டல் அரெஸ்ட் வீடியோ கால் மோசடி",
+        c1Desc: "போலி CBI, ED அல்லது போலீஸ் அதிகாரிகள் உங்கள் பார்சலில் போதைப்பொருள் உள்ளதாக மிரட்டி வீடியோ காலில் பணம் கேட்கிறார்கள்.",
+        c1Rule: "பொன் விதி: இந்தியாவில் 'Digital Arrest' என்ற சட்டமே இல்லை! போலீஸ் ஒருபோதும் வீடியோ காலில் கைது செய்ய மாட்டார்கள். உடனே காலைத் துண்டிக்கவும்.",
+        c2Tag: "மோசடி #2 • UPI பொறி",
+        c2Title: "பணம் பெற QR ஸ்கேன் / UPI PIN",
+        c2Desc: "போலி OLX வாங்குபவர்கள் அல்லது கேஷ்பேக் மோசடியாளர்கள் QR கோட் அனுப்பி 'பணம் பெற UPI PIN உள்ளிடவும்' என்பார்கள்.",
+        c2Rule: "பொன் விதி: பணம் பெற (Receive) ஒருபோதும் UPI PIN, OTP அல்லது QR ஸ்கேன் தேவையில்லை! பணம் அனுப்ப (Debit) மட்டுமே PIN தேவை.",
+        c3Tag: "மோசடி #3 • ஆண்ட்ராய்டு வைரஸ்",
+        c3Title: "WhatsApp .apk மால்வேர் கோப்புகள்",
+        c3Desc: "RTO_Challan.apk, PM_Kisan.apk அல்லது Wedding_Card.apk கோப்புகளை அனுப்பி உங்கள் வங்கி OTP SMS அனைத்தையும் திருடுகிறார்கள்.",
+        c3Rule: "பொன் விதி: WhatsApp அல்லது SMS மூலம் வரும் எந்த .apk கோப்பையும் நிறுவ வேண்டாம். தவறுதலாக நிறுவினால் உடனே Airplane Mode போட்டு நீக்கவும்.",
+        c4Tag: "மோசடி #4 • மாணவர்களுக்கு",
+        c4Title: "போலி பகுதி நேர வேலை & இன்டர்ன்ஷிப்",
+        c4Desc: "YouTube லைக் செய்தால் தினமும் ₹3,000–₹8,000 என ஆசை காட்டுவது அல்லது இன்டர்ன்ஷிப்பிற்கு பதிவுக் கட்டணம் கேட்பது.",
+        c4Rule: "பொன் விதி: உண்மையான நிறுவனம் வேலை அல்லது இன்டர்ன்ஷிப்பிற்கு பதிவுக் கட்டணம் அல்லது Telegram 'Prepaid Task' பணம் கேட்காது.",
+        autoTitle: "1-நிமிட தானியங்கி பாதுகாப்பு (தினசரி சிரமம் இல்லை)",
+        autoTag: "ஒருமுறை அமைக்கவும் • 24x7 பாதுகாப்பு",
+        dnsTitle: "1. மொபைல் Private DNS & 2. Chrome Extension v2",
+        dnsDesc: "மொபைலில் Private DNS மற்றும் கணினியில் RakshaNet Chrome Extension v2 அமைக்கவும் — WhatsApp Web, Gmail இல் போலி இணைப்புகள் தானாக எச்சரிக்கப்படும்.",
+        emRule: "அவசர உதவி: பணம் இழந்தால் உடனே 1930 அழைத்து cybercrime.gov.in மற்றும் சஞ்சார் சாத்தி சக்ஷுவில் புகார் செய்யவும்.",
+        waShare: "குடும்ப WhatsApp குழுவில் பகிரவும் →"
+      },
+      te: {
+        btnHub: "← ప్రధాన వెబ్‌సైట్",
+        btnGuide: "📖 యూజర్ గైడ్",
+        btnCall: "కాల్: 1930 →",
+        pageTitle: "2-నిమిషాల సైబర్ శిక్ష (కుటుంబం & విద్యార్థుల కవచం)",
+        pageSubtitle: "ఈ 2-నిమిషాల గైడ్‌ను మీ కుటుంబ WhatsApp గ్రూప్‌లో షేర్ చేయండి. భారతదేశంలో 95% సైబర్ మోసాలను ఆపే 4 బంగారు నియమాలు — ఎప్పటికీ ఉచితం.",
+        c1Tag: "స్కామ్ #1 • అత్యంత ప్రమాదకరం",
+        c1Title: "డిజిటల్ అరెస్ట్ వీడియో కాల్ మోసం",
+        c1Desc: "నకిలీ CBI, ED లేదా పోలీస్ అధికారులు మీ పార్శిల్‌లో డ్రగ్స్ ఉన్నాయని బెదిరించి వీడియో కాల్‌లో డబ్బు డిమాండ్ చేస్తారు.",
+        c1Rule: "బంగారు నియమం: భారతదేశంలో 'Digital Arrest' అనే చట్టమే లేదు! పోలీసులు ఎప్పుడూ వీడియో కాల్‌లో అరెస్ట్ చేయరు, డబ్బు అడగరు. వెంటనే కాల్ కట్ చేయండి.",
+        c2Tag: "స్కామ్ #2 • UPI వల",
+        c2Title: "డబ్బు పొందడానికి QR స్కాన్ / UPI PIN",
+        c2Desc: "నకిలీ OLX కొనుగోలుదారులు లేదా క్యాష్‌బ్యాక్ మోసగాళ్లు QR కోడ్ పంపి 'రిఫండ్ కోసం UPI PIN ఎంటర్ చేయండి' అంటారు.",
+        c2Rule: "బంగారు నియమం: డబ్బు పొందడానికి (Receive) ఎప్పుడూ UPI PIN, OTP లేదా QR స్కాన్ అవసరం లేదు! డబ్బు పంపడానికి (Debit) మాత్రమే PIN అవసరం.",
+        c3Tag: "స్కామ్ #3 • ఆండ్రాయిడ్ వైరస్",
+        c3Title: "WhatsApp .apk మాల్వేర్ ఫైల్స్",
+        c3Desc: "RTO_Challan.apk, PM_Kisan.apk లేదా Wedding_Card.apk పంపి మీ బ్యాంక్ OTP SMS లను దొంగిలిస్తారు.",
+        c3Rule: "బంగారు నియమం: WhatsApp లేదా SMS ద్వారా వచ్చే ఏ .apk ఫైల్‌నూ ఇన్‌స్టాల్ చేయకండి. పొరపాటున చేస్తే వెంటనే Airplane Mode ఆన్ చేసి తొలగించండి.",
+        c4Tag: "స్కామ్ #4 • విద్యార్థులకు",
+        c4Title: "నకిలీ పార్ట్-టైమ్ జాబ్ & ఇంటర్న్‌షిప్",
+        c4Desc: "YouTube లైక్ చేస్తే రోజుకు ₹3,000–₹8,000 అని ఆశ చూపడం లేదా ఇంటర్న్‌షిప్ కోసం రిజిస్ట్రేషన్ ఫీజు అడగడం.",
+        c4Rule: "బంగారు నియమం: నిజమైన కంపెనీ ఉద్యోగం లేదా ఇంటర్న్‌షిప్ కోసం రిజిస్ట్రేషన్ ఫీజు లేదా Telegram 'Prepaid Task' డబ్బు అడగదు.",
+        autoTitle: "1-నిమిషం ఆటోమేటిక్ రక్షణ (రోజూ శ్రమ అవసరం లేదు)",
+        autoTag: "ఒక్కసారి సెట్ చేయండి • 24x7 రక్షణ",
+        dnsTitle: "1. ఫోన్ Private DNS & 2. Chrome Extension v2",
+        dnsDesc: "ఫోన్‌లో Private DNS మరియు ల్యాప్‌టాప్‌లో RakshaNet Chrome Extension v2 ఆన్ చేయండి — WhatsApp Web, Gmail లో నకిలీ లింక్‌లు ఆటోమేటిక్‌గా హెచ్చరించబడతాయి.",
+        emRule: "అత్యవసర సహాయం: మోసంలో డబ్బు పోతే వెంటనే 1930 కు కాల్ చేసి cybercrime.gov.in మరియు చక్షులో ఫిర్యాదు చేయండి.",
+        waShare: "కుటుంబ WhatsApp గ్రూప్‌లో షేర్ చేయండి →"
+      },
+      gu: {
+        btnHub: "← મુખ્ય વેબસાઇટ",
+        btnGuide: "📖 યુઝર ગાઇડ",
+        btnCall: "કોલ: 1930 →",
+        pageTitle: "2-મિનિટ સાયબર શિક્ષા (પરિવાર અને વિદ્યાર્થીઓની ઢાલ)",
+        pageSubtitle: "આ 2-મિનિટની ગાઇડ તમારા પરિવારના WhatsApp ગ્રુપમાં શેર કરો. ભારતના 95% સાયબર ફ્રોડ અટકાવતા 4 સુવર્ણ નિયમો — હંમેશા ફ્રી.",
+        c1Tag: "સ્કેમ #1 • અત્યંત ગંભીર",
+        c1Title: "ડિજિટલ અરેસ્ટ વીડિયો કોલ ફ્રોડ",
+        c1Desc: "નકલી CBI, ED કે પોલીસ અધિકારી બનીને ઠગો પાર્સલમાં ડ્રગ્સ મળ્યાનો ડર બતાવી વીડિયો કોલ પર પૈસા માંગે છે.",
+        c1Rule: "સુવર્ણ નિયમ: ભારતમાં 'Digital Arrest' જેવો કોઈ કાયદો નથી! પોલીસ ક્યારેય વીડિયો કોલ પર ધરપકડ કરતી નથી કે પૈસા માંગતી નથી. તરત કોલ કાપો.",
+        c2Tag: "સ્કેમ #2 • UPI જાળ",
+        c2Title: "પૈસા મેળવવા માટે QR સ્કેન / UPI PIN",
+        c2Desc: "નકલી OLX ખરીદદારો કે કેશબેક ઠગો QR કોડ મોકલીને કહે છે — 'રિફંડ મેળવવા માટે UPI PIN નાખો'.",
+        c2Rule: "સુવર્ણ નિયમ: પૈસા મેળવવા (Receive) માટે ક્યારેય UPI PIN, OTP કે QR સ્કેન કરવાની જરૂર નથી! PIN ફક્ત પૈસા કપાતી (Debit) વખતે જ લાગે છે.",
+        c3Tag: "સ્કેમ #3 • એન્ડ્રોઇડ વાયરસ",
+        c3Title: "WhatsApp .apk માલવેર ફાઇલો",
+        c3Desc: "ઠગો RTO_Challan.apk, PM_Kisan.apk કે Wedding_Card.apk મોકલે છે. ઇન્સ્ટોલ કરતા જ બેંકના બધા OTP ચોરાઈ જાય છે.",
+        c3Rule: "સુવર્ણ નિયમ: WhatsApp કે SMS થી આવેલી કોઈપણ .apk ફાઇલ ક્યારેય ઇન્સ્ટોલ ન કરો. ભૂલથી થઈ જાય તો તરત Airplane Mode ચાલુ કરી એપ કાઢી નાખો.",
+        c4Tag: "સ્કેમ #4 • વિદ્યાર્થીઓ માટે",
+        c4Title: "નકલી પાર્ટ-ટાઇમ જોબ અને ઇન્ટર્નશિપ",
+        c4Desc: "YouTube લાઇક કરવાના રોજના ₹3,000–₹8,000 ની લાલચ કે ઇન્ટર્નશિપ માટે રજિસ્ટ્રેશન ફી માંગતા મેસેજ.",
+        c4Rule: "સુવર્ણ નિયમ: સાચી કંપની ક્યારેય નોકરી કે ઇન્ટર્નશિપ માટે રજિસ્ટ્રેશન ફી કે Telegram 'Prepaid Task' ના પૈસા નથી માંગતી.",
+        autoTitle: "1-મિનિટ ઓટોમેટિક સુરક્ષા (રોજ કોઈ મહેનત નહીં)",
+        autoTag: "એકવાર સેટ કરો • 24x7 સુરક્ષિત",
+        dnsTitle: "1. ફોન Private DNS અને 2. Chrome Extension v2",
+        dnsDesc: "ફોનમાં Private DNS અને લેપટોપમાં RakshaNet Chrome Extension v2 લગાવો — WhatsApp Web અને Gmail પર નકલી લિંક્સ આપોઆપ પકડાઈ જશે.",
+        emRule: "ઇમરજન્સી મદદ: ફ્રોડમાં પૈસા કપાઈ જાય તો તરત 1930 પર કોલ કરો અને cybercrime.gov.in તથા ચક્ષુ પર ફરિયાદ કરો.",
+        waShare: "પરિવારના WhatsApp ગ્રુપમાં શેર કરો →"
+      },
+      bn: {
+        btnHub: "← মূল ওয়েবসাইট",
+        btnGuide: "📖 ইউজার গাইড",
+        btnCall: "কল: 1930 →",
+        pageTitle: "2-মিনিট সাইবার শিক্ষা (পরিবার ও শিক্ষার্থীদের ঢাল)",
+        pageSubtitle: "এই 2-মিনিটের গাইডটি আপনার পরিবারের WhatsApp গ্রুপে শেয়ার করুন। ভারতের 95% সাইবার প্রতারণা থামানোর 4টি সোনার নিয়ম — চিরকাল ফ্রি।",
+        c1Tag: "স্ক্যাম #1 • অত্যন্ত বিপজ্জনক",
+        c1Title: "ডিজিটাল অ্যারেস্ট ভিডিও কল প্রতারণা",
+        c1Desc: "ভুয়া CBI, ED বা পুলিশ অফিসার সেজে প্রতারকরা পার্সেলে ড্রাগসের ভয় দেখিয়ে ভিডিও কলে টাকা দাবি করে।",
+        c1Rule: "সোনার নিয়ম: ভারতে 'Digital Arrest' বলে কোনো আইন নেই! পুলিশ কখনো ভিডিও কলে গ্রেপ্তার করে না বা টাকা চায় না। সাথে সাথে কল কাটুন।",
+        c2Tag: "স্ক্যাম #2 • UPI ফাঁদ",
+        c2Title: "টাকা পাওয়ার জন্য QR স্ক্যান বা UPI PIN",
+        c2Desc: "ভুয়া OLX ক্রেতা বা ক্যাশব্যাক প্রতারকরা QR কোড পাঠিয়ে বলে — 'রিফান্ড পেতে UPI PIN দিন'।",
+        c2Rule: "সোনার নিয়ম: টাকা পাওয়ার (Receive) জন্য কখনো UPI PIN, OTP বা QR স্ক্যান লাগে না! PIN শুধু টাকা কাটার (Debit) সময় লাগে।",
+        c3Tag: "স্ক্যাম #3 • অ্যান্ড্রয়েড ভাইরাস",
+        c3Title: "WhatsApp .apk ম্যালওয়্যার ফাইল",
+        c3Desc: "প্রতারকরা RTO_Challan.apk, PM_Kisan.apk বা Wedding_Card.apk পাঠায়। ইনস্টল করলেই ব্যাংকের সব OTP চুরি হয়ে যায়।",
+        c3Rule: "সোনার নিয়ম: WhatsApp বা SMS-এ আসা কোনো .apk ফাইল কখনো ইনস্টল করবেন না। ভুল করে হলে সাথে সাথে Airplane Mode অন করে আনইনস্টল করুন।",
+        c4Tag: "স্ক্যাম #4 • শিক্ষার্থীদের জন্য",
+        c4Title: "ভুয়া পার্ট-টাইম জব ও ইন্টার্নশিপ",
+        c4Desc: "YouTube লাইক করলে দিনে ₹3,000–₹8,000 আয়ের লোভ বা ইন্টার্নশিপের জন্য রেজিস্ট্রেশন ফি চাওয়া।",
+        c4Rule: "সোনার নিয়ম: আসল কোম্পানি কখনো চাকরি বা ইন্টার্নশিপের জন্য রেজিস্ট্রেশন ফি বা Telegram 'Prepaid Task'-এ টাকা চায় না।",
+        autoTitle: "1-মিনিট স্বয়ংক্রিয় সুরক্ষা (প্রতিদিন কোনো ঝামেলা নেই)",
+        autoTag: "একবার সেট করুন • 24x7 সুরক্ষিত",
+        dnsTitle: "1. ফোন Private DNS এবং 2. Chrome Extension v2",
+        dnsDesc: "ফোনে Private DNS এবং ল্যাপটপে RakshaNet Chrome Extension v2 চালু করুন — WhatsApp Web ও Gmail-এ ভুয়া লিংক নিজে থেকেই ধরা পড়বে।",
+        emRule: "জরুরি সহায়তা: প্রতারণায় টাকা কাটলে সাথে সাথে 1930-এ কল করুন এবং cybercrime.gov.in ও চক্ষু পোর্টালে রিপোর্ট করুন।",
+        waShare: "পরিবারের WhatsApp গ্রুপে শেয়ার করুন →"
+      }
+    };
+
+    function applyLanguage(lang) {
+      const dict = I18N[lang] || I18N.en;
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-lang") === lang);
+      });
+      try { localStorage.setItem("rakshanet_lang", lang); } catch (_) {}
+    }
+
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyLanguage(btn.getAttribute("data-lang")));
+    });
+
+    let savedLang = "en";
+    try { savedLang = localStorage.getItem("rakshanet_lang") || "en"; } catch (_) {}
+    applyLanguage(I18N[savedLang] ? savedLang : "en");
+  </script>
 </body>
 </html>
