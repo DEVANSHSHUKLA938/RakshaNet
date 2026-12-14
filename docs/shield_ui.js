@@ -48,6 +48,7 @@
     { id: "scam", label: "🚨 Scam / Digital Arrest Check" },
     { id: "upi", label: "💳 UPI QR / Link Check" },
     { id: "owasp", label: "🔒 Startup OWASP Audit" },
+    { id: "evidence", label: "🧾 1930 Evidence Kit" },
   ];
   const panels = {};
   const tabBtns = {};
@@ -115,6 +116,11 @@
         const isSafe = ["SAFE", "LOW", "A+", "A", "B"].some((x) => risk === x || risk.startsWith(x));
         statusBox.className = "rn-result show " + (isDanger ? "danger" : isSafe ? "safe" : "warn");
         const lines = [];
+        if (d.filing_kit_text) {
+          statusBox.className = "rn-result show safe";
+          statusBox.textContent = d.filing_kit_text;
+          return;
+        }
         if (r.verdict) lines.push("Verdict: " + r.verdict + (r.risk_score !== undefined ? " (Risk Score: " + r.risk_score + "/100)" : ""));
         if (r.grade) lines.push("Security Grade: " + r.grade + (r.security_score !== undefined ? " (" + r.security_score + "/100)" : ""));
         if (r.category_title) lines.push("Category: " + r.category_title);
@@ -251,6 +257,31 @@
   pOwasp.appendChild(owaspRes);
   panels.owasp = pOwasp;
   card.appendChild(pOwasp);
+
+  // Panel 4: 1930 Golden-Hour Evidence Kit
+  const pEv = el("div", { className: "rn-panel" });
+  const evSummary = el("textarea", { className: "rn-input", rows: "3", placeholder: "Describe what happened (include scammer UPI ID, phone number, or UTR if known)..." });
+  const evRow = el("div", { className: "rn-row" });
+  const evChannel = el("select", { className: "rn-select", style: "max-width:170px;" });
+  ["WHATSAPP", "PHONE_CALL", "VIDEO_CALL", "UPI_QR", "SMS_LINK", "APK_MALWARE"].forEach((ch) => {
+    evChannel.appendChild(el("option", { value: ch }, ch.replace("_", " ")));
+  });
+  const evAmt = el("input", { className: "rn-input", type: "number", min: "0", step: "1", placeholder: "Loss Amount (₹)", style: "max-width:160px;" });
+  const evBtn = el("button", { className: "rn-go-btn", type: "button" }, "Generate 1930 Evidence Kit →");
+  const evRes = el("div", { className: "rn-result" });
+  evBtn.addEventListener("click", () => callShield("/v1/citizen/evidence-packet", {
+    incident_summary: evSummary.value,
+    scam_channel: evChannel.value,
+    suspected_amount_inr: Number(evAmt.value || 0),
+  }, evRes, evBtn));
+  evRow.appendChild(evChannel);
+  evRow.appendChild(evAmt);
+  evRow.appendChild(evBtn);
+  pEv.appendChild(evSummary);
+  pEv.appendChild(evRow);
+  pEv.appendChild(evRes);
+  panels.evidence = pEv;
+  card.appendChild(pEv);
 
   const linksRow = el("div", { id: "rn-quick-pages", style: "margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;flex-wrap:wrap;gap:8px;" });
   [
