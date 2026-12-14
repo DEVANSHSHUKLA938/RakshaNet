@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2-Minute Cyber Shiksha — RakshaNet India 3.0</title>
+  <meta name="description" content="2-Minute Hindi & English Cyber Survival Guides for Indian Parents, Senior Citizens & College Students. Built solo by Devansh Shukla." />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --red-bg: #fef2f2;
+      --red-ink: #991b1b;
+      --green-bg: #f0fdf4;
+      --green-ink: #166534;
+      --blue-bg: #eff6ff;
+      --blue-ink: #1e40af;
+      --amber-bg: #fffbeb;
+      --amber-ink: #92400e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+      line-height: 1.6;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 24px 18px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      justify-content: space-between; border-bottom: 1px solid var(--border);
+      padding-bottom: 14px; margin-bottom: 24px;
+    }
+    .brand { font-size: 18px; font-weight: 800; color: var(--ink); text-decoration: none; }
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-block; padding: 7px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink); background: #f8fafc;
+    }
+    .pill-sos { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+    h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.2; margin: 0 0 10px; }
+    .lead { color: var(--muted); font-size: 16px; margin: 0 0 24px; max-width: 720px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .card { border: 1px solid var(--border); border-radius: 14px; padding: 18px; background: #ffffff; }
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px;
+      border-radius: 999px; margin-bottom: 8px; text-transform: uppercase;
+    }
+    .tag-red { background: var(--red-bg); color: var(--red-ink); }
+    .tag-amber { background: var(--amber-bg); color: var(--amber-ink); }
+    .tag-blue { background: var(--blue-bg); color: var(--blue-ink); }
+    .tag-green { background: var(--green-bg); color: var(--green-ink); }
+    .card h2 { font-size: 17px; margin: 0 0 8px; }
+    .hi { font-size: 14px; color: #1e293b; background: #f8fafc; padding: 10px 12px; border-radius: 10px; margin: 10px 0 0; border-left: 3px solid #0f172a; }
+    .section-title { font-size: 22px; margin: 34px 0 12px; }
+    .steps { padding-left: 20px; margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+    .steps li { margin-bottom: 6px; }
+    .codebox {
+      background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      overflow-x: auto; margin-top: 10px;
+    }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .btn {
+      display: inline-block; padding: 10px 16px; border-radius: 10px; font-size: 13px;
+      font-weight: 700; text-decoration: none; cursor: pointer; border: none;
+    }
+    .btn-wa { background: #16a34a; color: #ffffff; }
+    .btn-dark { background: #0f172a; color: #ffffff; }
+    .sos-box {
+      background: var(--red-bg); border: 1px solid #fecaca; border-radius: 14px;
+      padding: 18px; margin-top: 28px; color: var(--red-ink);
+    }
+    footer {
+      margin-top: 42px; padding-top: 16px; border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="./index.html">🛡️ RakshaNet India 3.0</a>
+      <nav class="nav-links">
+        <a class="pill" href="./index.html">← Main Defense Hub</a>
+        <a class="pill pill-sos" href="tel:1930">Call: 1930 →</a>
+      </nav>
+    </header>
+
+    <h1>2-Minute Cyber Shiksha (परिवार और छात्रों की ढाल)</h1>
+    <p class="lead">
+      Share this 2-minute visual guide in your family WhatsApp group. Four golden rules that stop 95% of cyber frauds in India — completely free, forever.
+    </p>
+
+    <section class="grid">
+      <article class="card">
+        <span class="tag tag-red">Scam #1 • Critical</span>
+        <h2>Digital Arrest Video Call Fraud</h2>
+        <p>Fake CBI, ED, Police, Customs, or FedEx officers claim drugs were found in your parcel and keep you on Skype/WhatsApp video call demanding money into an "RBI verification account".</p>
+        <div class="hi"><strong>गोल्डन रूल:</strong> भारत में <strong>'Digital Arrest'</strong> जैसा कोई कानून नहीं होता! पुलिस या CBI कभी वीडियो कॉल पर गिरफ्तारी नहीं करती और न पैसे मांगती है। तुरंत कॉल काटें।</div>
+      </article>
+
+      <article class="card">
+        <span class="tag tag-red">Scam #2 • UPI Trap</span>
+        <h2>QR Scan / UPI PIN to Receive Money</h2>
+        <p>Fake OLX Army buyers, cashback offers, or electricity bill scammers send a QR code or collect request saying "Enter UPI PIN to receive your refund".</p>
+        <div class="hi"><strong>गोल्डन रूल:</strong> पैसे <strong>प्राप्त (Receive)</strong> करने के लिए कभी UPI PIN, OTP या QR स्कैन नहीं करना पड़ता! PIN सिर्फ पैसे <strong>कटने (Debit)</strong> पर लगता है।</div>
+      </article>
+
+      <article class="card">
+        <span class="tag tag-amber">Scam #3 • Android Trojan</span>
+        <h2>WhatsApp .apk Malware Files</h2>
+        <p>Scammers send <code>RTO_Challan.apk</code>, <code>PM_Kisan.apk</code>, <code>SBI_KYC.apk</code>, or <code>Wedding_Card.apk</code> on WhatsApp. Installing it silently steals every bank OTP SMS.</p>
+        <div class="hi"><strong>गोल्डन रूल:</strong> WhatsApp या SMS से आई कोई भी <strong>.apk</strong> फाइल कभी इंस्टॉल न करें। गलती से हो जाए तो फोन तुरंत <strong>Airplane Mode</strong> में डालकर ऐप हटाएं।</div>
+      </article>
+
+      <article class="card">
+        <span class="tag tag-blue">Scam #4 • Students</span>
+        <h2>Fake Part-Time Job &amp; Internship Tasks</h2>
+        <p>Messages promising ₹3,000–₹8,000/day for liking YouTube videos or Google reviews, or off-campus internships demanding a "registration / security deposit".</p>
+        <div class="hi"><strong>गोल्डन रूल:</strong> असली कंपनी कभी नौकरी या इंटर्नशिप के लिए रजिस्ट्रेशन फीस या Telegram 'Prepaid Task' में पैसे जमा करने को नहीं कहती।</div>
+      </article>
+    </section>
+
+    <h2 class="section-title">1-Minute Automatic Background Protection (Zero Daily Effort)</h2>
+    <section class="grid">
+      <div class="card">
+        <span class="tag tag-green">Automatic • Phone</span>
+        <h2>1-Min Private DNS Shield (Android)</h2>
+        <ol class="steps">
+          <li>Open <strong>Settings → Network &amp; Internet → Private DNS</strong>.</li>
+          <li>Select <strong>Private DNS provider hostname</strong>.</li>
+          <li>Enter <code>dns.adguard-dns.com</code> and tap <strong>Save</strong> (blocks known phishing &amp; malware domains automatically).</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <span class="tag tag-green">Automatic • Laptop</span>
+        <h2>Chrome Extension v2 Live Shield</h2>
+        <ol class="steps">
+          <li>Open Chrome and visit <code>chrome://extensions</code>.</li>
+          <li>Enable <strong>Developer Mode</strong> (top-right toggle).</li>
+          <li>Click <strong>Load unpacked</strong> → select the <code>extension/</code> folder for live WhatsApp Web, Gmail &amp; YouTube warnings.</li>
+        </ol>
+      </div>
+    </section>
+
+    <h2 class="section-title">Campus Cyber Volunteers &amp; Website Embed</h2>
+    <div class="card">
+      <p>Engineering colleges, student clubs, and Indian news portals can help protect families by sharing our 1-minute automatic setup guides or embedding the free RakshaNet verifier widget:</p>
+      <pre class="codebox">&lt;div id="rakshanet-verify-widget"&gt;&lt;/div&gt;
+&lt;script src="https://devanshshukla938.github.io/RakshaNet/widget.js" defer&gt;&lt;/script&gt;</pre>
+      <div class="btn-row">
+        <a class="btn btn-wa" href="https://wa.me/?text=2-Minute%20Cyber%20Shiksha%20by%20RakshaNet%20India%20%E2%80%94%20Stop%20Digital%20Arrest%2C%20UPI%20QR%20%26%20APK%20Scams%3A%20https%3A%2F%2Fdevanshshukla938.github.io%2FRakshaNet%2Fshiksha.html" target="_blank" rel="noopener noreferrer">Share in Family WhatsApp Group →</a>
+        <a class="btn btn-dark" href="./index.html">Open Live Threat Desk →</a>
+      </div>
+    </div>
+
+    <div class="sos-box">
+      <strong>Victim of Cyber Fraud? Act Within the Golden Hour!</strong><br />
+      1. Call <strong>1930</strong> immediately (National Cyber Crime Helpline) to freeze fraudulent transfers.<br />
+      2. File an official complaint at <strong>https://cybercrime.gov.in</strong>.<br />
+      3. Report scam phone numbers &amp; SMS on Sanchar Saathi <strong>Chakshu</strong> (<strong>https://sancharsaathi.gov.in</strong>).
+    </div>
+
+    <footer>
+      <span>🛡️ RakshaNet India 3.0 — Free Forever for Every Indian Citizen</span>
+      <span>Built &amp; Maintained Solo by <strong>Devansh Shukla</strong></span>
+    </footer>
+  </div>
+</body>
+</html>
