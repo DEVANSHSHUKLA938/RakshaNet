@@ -163,27 +163,66 @@
   const qrFile = el("input", { id: "rn-qr-file-input", type: "file", accept: "image/*", style: "display:none;" });
   const qrFileBtn = el("button", { className: "rn-tab-btn", type: "button" }, "📷 Scan QR Photo (On-Device)");
   qrFileBtn.addEventListener("click", () => qrFile.click());
+  function loadJsQR() {
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js";
+      s.onload = () => (window.jsQR ? resolve(window.jsQR) : reject(new Error("jsQR failed to load")));
+      s.onerror = () => reject(new Error("Could not load offline QR decoder"));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function decodeQrLocally(file) {
+    if ("BarcodeDetector" in window) {
+      try {
+        const bmp = await createImageBitmap(file);
+        const detector = new BarcodeDetector({ formats: ["qr_code"] });
+        const codes = await detector.detect(bmp);
+        if (codes && codes.length && codes[0].rawValue) return codes[0].rawValue;
+      } catch (_) {}
+    }
+    const jsQR = await loadJsQR();
+    const imgUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = imgUrl;
+      });
+      const maxSide = 1200;
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const code = jsQR(imageData.data, w, h, { inversionAttempts: "attemptBoth" });
+      return code && code.data ? code.data : "";
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+  }
+
   qrFile.addEventListener("change", async () => {
     const file = qrFile.files && qrFile.files[0];
     if (!file) return;
-    if (!("BarcodeDetector" in window)) {
-      upiRes.className = "rn-result show warn";
-      upiRes.textContent = "This browser does not support built-in BarcodeDetector. Please use Chrome/Android or paste the upi:// link directly.";
-      return;
-    }
     try {
       upiRes.className = "rn-result show warn";
       upiRes.textContent = "Scanning QR locally on your device (zero upload)...";
-      const bmp = await createImageBitmap(file);
-      const detector = new BarcodeDetector({ formats: ["qr_code"] });
-      const codes = await detector.detect(bmp);
-      if (!codes || !codes.length || !codes[0].rawValue) {
+      const decoded = await decodeQrLocally(file);
+      if (!decoded) {
         upiRes.className = "rn-result show warn";
-        upiRes.textContent = "No QR code detected in this image. Try a clearer crop or paste the upi:// link.";
+        upiRes.textContent = "No QR code detected in this image. Try cropping closer to the QR square or paste the upi:// link.";
         return;
       }
-      upiInput.value = codes[0].rawValue;
-      callShield("/v1/citizen/upi-qr-check", { uri: upiInput.value }, upiRes, upiBtn);
+      upiInput.value = decoded;
+      callShield("/v1/citizen/upi-qr-check", { uri: decoded }, upiRes, upiBtn);
     } catch (e) {
       upiRes.className = "rn-result show danger";
       upiRes.textContent = "Could not read QR image locally: " + (e && e.message ? e.message : "unknown error");
