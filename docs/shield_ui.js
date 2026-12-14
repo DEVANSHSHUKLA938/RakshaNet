@@ -213,5 +213,18 @@
   panels.owasp = pOwasp;
   card.appendChild(pOwasp);
 
+  const linksRow = el("div", { id: "rn-quick-pages", style: "margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;flex-wrap:wrap;gap:8px;" });
+  [
+    ["guide.html", "📖 User Guide (7 भाषाएँ)"],
+    ["shiksha.html", "📚 2-Min Cyber Shiksha"],
+    ["api-docs.html", "⚙️ B2B API & Feeds"],
+    ["privacy.html", "🔒 DPDP Privacy Policy"],
+  ].forEach(([href, lbl]) => {
+    linksRow.appendChild(el("a", {
+      href: href,
+      style: "background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:999px;padding:6px 12px;font-size:0.82rem;font-weight:700;text-decoration:none;",
+    }, lbl));
+  });
+  card.appendChild(linksRow);
   mount.appendChild(card);
 })();
