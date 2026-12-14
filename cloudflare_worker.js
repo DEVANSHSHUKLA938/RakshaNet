@@ -26,6 +26,13 @@ const AI_RATE_PREFIXES = [
   "/api/hygiene",
   "/api/brand-shield",
   "/api/scam",
+  "/v1/b2b/scam-check",
+  "/v1/b2b/upi-qr-check",
+  "/v1/b2b/owasp-headers",
+  "/v1/citizen/scam-check",
+  "/v1/citizen/upi-qr-check",
+  "/v1/citizen/owasp-audit",
+  "/v1/citizen/evidence-packet",
 ];
 
 const RATE_WINDOW_MS = 60_000;
@@ -64,7 +71,7 @@ function buildHeaders(origin, extra = {}) {
   if (allowed) {
     headers.set("Access-Control-Allow-Origin", allowed);
     headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key");
+    headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key, X-RakshaNet-API-Key");
     headers.set("Vary", "Origin");
   }
   return headers;
