@@ -122,6 +122,43 @@ body{background:#ffffff !important;}
     <div style="font-size:12.5px;color:#1e3a5f;font-weight:700;">Founder &amp; Creator: Devansh Shukla</div>
   </div>
 </div>
+<section id="rn-defense-hub" style="margin:22px 0;padding:18px 20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+    <section id="rakshanet-live-shields" style="max-width:960px;margin:18px auto;padding:0 12px;"></section>
+<div>
+      <h3 style="margin:0;font-size:16px;color:#0f172a;">RakshaNet Defense Desk &amp; Auto-Protect (Website #1 Hub)</h3>
+      <p style="margin:4px 0 0 0;font-size:12.5px;color:#475569;">Set automatic protection once (zero daily effort) or run any cyber-defense tool directly here. Telegram (@RakshaNet_India) acts as 2nd backup.</p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <a href="dns-shield.html" style="padding:7px 12px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-size:12px;font-weight:600;">1-Min Private DNS Auto-Block</a>
+      <button type="button" onclick="rnInstallPWA()" style="padding:7px 12px;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Install Android App</button>
+      <a href="https://wa.me/?text=Stay%20safe%20from%20fake%20KYC%20APKs%20%26%20Digital%20Arrest%20scams%20using%20RakshaNet%20India%20(100%25%20FREE)%3A%20https%3A%2F%2Fdevanshshukla938.github.io%2FRakshaNet%2F%20%7C%20Cyber%20Helpline%3A%201930" target="_blank" rel="noopener" style="padding:7px 12px;background:#16a34a;color:#ffffff;text-decoration:none;border-radius:8px;font-size:12px;font-weight:600;">Share on WhatsApp</a>
+      <a href="https://t.me/RakshaNet_India" target="_blank" rel="noopener" style="padding:7px 12px;background:#ffffff;color:#334155;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;">Telegram Backup</a>
+    </div>
+  </div>
+
+  <div id="rn-tool-tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+    <button type="button" class="rn-tab-btn" data-tool="url" onclick="rnSelectTool('url')" style="padding:6px 12px;border-radius:999px;border:1px solid #0f172a;background:#0f172a;color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;">Phishing URL Check</button>
+    <button type="button" class="rn-tab-btn" data-tool="takedown" onclick="rnSelectTool('takedown')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">1930 Takedown Packet</button>
+    <button type="button" class="rn-tab-btn" data-tool="hygiene" onclick="rnSelectTool('hygiene')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">SMB Website Hygiene</button>
+    <button type="button" class="rn-tab-btn" data-tool="brand" onclick="rnSelectTool('brand')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">B2B Brand Shield</button>
+    <button type="button" class="rn-tab-btn" data-tool="certin" onclick="rnSelectTool('certin')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">Live CERT-In Radar</button>
+    <button type="button" class="rn-tab-btn" data-tool="panic" onclick="rnSelectTool('panic')" style="padding:6px 12px;border-radius:999px;border:1px solid #dc2626;background:#fef2f2;color:#b91c1c;font-size:12px;font-weight:600;cursor:pointer;">Digital Arrest Panic Shield</button>
+  </div>
+
+  <div id="rn-tool-input-row" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+    <input id="rn-tool-input" type="text" placeholder="Enter suspicious URL (e.g. https://sbi-kyc-update.xyz)" style="flex:1;min-width:220px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#ffffff;color:#0f172a;" />
+    <button type="button" onclick="rnRunTool()" style="padding:9px 16px;background:#b91c1c;color:#ffffff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Run Check</button>
+  </div>
+
+  <div id="rn-tool-output" style="display:none;padding:12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;color:#0f172a;white-space:pre-wrap;line-height:1.5;"></div>
+  <div id="rn-tool-actions" style="display:none;margin-top:8px;gap:8px;flex-wrap:wrap;">
+    <button type="button" onclick="rnCopyToolOut()" style="padding:6px 12px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">Copy Result</button>
+    <a id="rn-wa-share-btn" href="#" target="_blank" rel="noopener" style="padding:6px 12px;background:#16a34a;color:#ffffff;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;">Share Alert on WhatsApp</a>
+    <a href="tel:1930" style="padding:6px 12px;background:#b91c1c;color:#ffffff;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;">Call 1930 Helpline</a>
+  </div>
+</section>
+
 <section id="rn-live-desk" style="max-width:1060px;margin:18px auto;padding:22px 24px;border-radius:8px;background:#ffffff;color:#1e293b;border:1px solid #cbd5e1;border-top:4px solid #1e3a5f;box-shadow:0 2px 8px rgba(0,0,0,0.05);font-family:system-ui,sans-serif;">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
     <div>
@@ -256,42 +293,6 @@ body{background:#ffffff !important;}
 })();
 </script>
 
-<section id="rn-defense-hub" style="margin:22px 0;padding:18px 20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-    <section id="rakshanet-live-shields" style="max-width:960px;margin:18px auto;padding:0 12px;"></section>
-<div>
-      <h3 style="margin:0;font-size:16px;color:#0f172a;">RakshaNet Defense Desk &amp; Auto-Protect (Website #1 Hub)</h3>
-      <p style="margin:4px 0 0 0;font-size:12.5px;color:#475569;">Set automatic protection once (zero daily effort) or run any cyber-defense tool directly here. Telegram (@RakshaNet_India) acts as 2nd backup.</p>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;">
-      <a href="dns-shield.html" style="padding:7px 12px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-size:12px;font-weight:600;">1-Min Private DNS Auto-Block</a>
-      <button type="button" onclick="rnInstallPWA()" style="padding:7px 12px;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Install Android App</button>
-      <a href="https://wa.me/?text=Stay%20safe%20from%20fake%20KYC%20APKs%20%26%20Digital%20Arrest%20scams%20using%20RakshaNet%20India%20(100%25%20FREE)%3A%20https%3A%2F%2Fdevanshshukla938.github.io%2FRakshaNet%2F%20%7C%20Cyber%20Helpline%3A%201930" target="_blank" rel="noopener" style="padding:7px 12px;background:#16a34a;color:#ffffff;text-decoration:none;border-radius:8px;font-size:12px;font-weight:600;">Share on WhatsApp</a>
-      <a href="https://t.me/RakshaNet_India" target="_blank" rel="noopener" style="padding:7px 12px;background:#ffffff;color:#334155;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;">Telegram Backup</a>
-    </div>
-  </div>
-
-  <div id="rn-tool-tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-    <button type="button" class="rn-tab-btn" data-tool="url" onclick="rnSelectTool('url')" style="padding:6px 12px;border-radius:999px;border:1px solid #0f172a;background:#0f172a;color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;">Phishing URL Check</button>
-    <button type="button" class="rn-tab-btn" data-tool="takedown" onclick="rnSelectTool('takedown')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">1930 Takedown Packet</button>
-    <button type="button" class="rn-tab-btn" data-tool="hygiene" onclick="rnSelectTool('hygiene')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">SMB Website Hygiene</button>
-    <button type="button" class="rn-tab-btn" data-tool="brand" onclick="rnSelectTool('brand')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">B2B Brand Shield</button>
-    <button type="button" class="rn-tab-btn" data-tool="certin" onclick="rnSelectTool('certin')" style="padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12px;font-weight:600;cursor:pointer;">Live CERT-In Radar</button>
-    <button type="button" class="rn-tab-btn" data-tool="panic" onclick="rnSelectTool('panic')" style="padding:6px 12px;border-radius:999px;border:1px solid #dc2626;background:#fef2f2;color:#b91c1c;font-size:12px;font-weight:600;cursor:pointer;">Digital Arrest Panic Shield</button>
-  </div>
-
-  <div id="rn-tool-input-row" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-    <input id="rn-tool-input" type="text" placeholder="Enter suspicious URL (e.g. https://sbi-kyc-update.xyz)" style="flex:1;min-width:220px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#ffffff;color:#0f172a;" />
-    <button type="button" onclick="rnRunTool()" style="padding:9px 16px;background:#b91c1c;color:#ffffff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Run Check</button>
-  </div>
-
-  <div id="rn-tool-output" style="display:none;padding:12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;color:#0f172a;white-space:pre-wrap;line-height:1.5;"></div>
-  <div id="rn-tool-actions" style="display:none;margin-top:8px;gap:8px;flex-wrap:wrap;">
-    <button type="button" onclick="rnCopyToolOut()" style="padding:6px 12px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">Copy Result</button>
-    <a id="rn-wa-share-btn" href="#" target="_blank" rel="noopener" style="padding:6px 12px;background:#16a34a;color:#ffffff;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;">Share Alert on WhatsApp</a>
-    <a href="tel:1930" style="padding:6px 12px;background:#b91c1c;color:#ffffff;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;">Call 1930 Helpline</a>
-  </div>
-</section>
 
 <div id="rn-pipeline-sec" style="margin:12px 0 14px;padding:13px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:3px;">
   <h3 style="margin:0 0 8px 0;font-size:14.5px;color:#111111;">System Pipeline &amp; Verification Transparency</h3>
