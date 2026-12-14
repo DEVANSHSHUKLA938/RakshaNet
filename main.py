@@ -1967,8 +1967,34 @@ if os.environ.get("PORT"):
                             for msg in (val.get("messages", []) or []):
                                 sender = (msg.get("from", "") or "").strip()
                                 body_txt = ((msg.get("text", {}) or {}).get("body", "") or "").strip()
+                                reply_txt = ""
+                                msg_type = (msg.get("type") or "").strip()
                                 if sender and body_txt:
                                     reply_txt = process_whatsapp_message(body_txt)
+                                elif sender and wa_token and msg_type in ("audio", "voice", "video"):
+                                    try:
+                                        import deepfake_shield as _df
+                                        _mobj = msg.get(msg_type) or {}
+                                        _mid = (_mobj.get("id") or "").strip()
+                                        if _mid:
+                                            _mreq = _wur.Request(
+                                                f"https://graph.facebook.com/v21.0/{_mid}",
+                                                headers={"Authorization": f"Bearer {wa_token}"},
+                                            )
+                                            with _wur.urlopen(_mreq, timeout=8) as _mresp:
+                                                _minfo = _wjp.loads(_mresp.read().decode("utf-8", errors="ignore") or "{}")
+                                            _murl = (_minfo.get("url") or "").strip()
+                                            _mmime = (_minfo.get("mime_type") or "").lower()
+                                            if _murl:
+                                                _dreq = _wur.Request(_murl, headers={"Authorization": f"Bearer {wa_token}"})
+                                                with _wur.urlopen(_dreq, timeout=8) as _dresp:
+                                                    _mbytes = _dresp.read(4 * 1024 * 1024)
+                                                _ext = ".wav" if "wav" in _mmime else (".mp4" if "mp4" in _mmime else ".ogg")
+                                                _dres = _df.analyze_media_bytes(_mbytes, filename=f"wa_media{_ext}")
+                                                reply_txt = _df.format_deepfake_alert(_dres)
+                                    except Exception:
+                                        reply_txt = ""
+                                if sender and reply_txt:
                                     if wa_token and wa_phone:
                                         api_url = f"https://graph.facebook.com/v21.0/{wa_phone}/messages"
                                         out = _wjp.dumps({

@@ -112,6 +112,30 @@ def dispatch_v1_post(
             "filing_kit_text": filing_kit,
         }
 
+    if endpoint == "/v1/citizen/deepfake-check":
+        import base64 as _b64
+        import deepfake_shield as _df
+        raw_b64 = str(payload.get("file_b64") or "").strip()
+        if "," in raw_b64 and raw_b64.startswith("data:"):
+            raw_b64 = raw_b64.split(",", 1)[1].strip()
+        if not raw_b64:
+            return 400, {"ok": False, "error": "Missing 'file_b64' field"}
+        try:
+            raw_bytes = _b64.b64decode(raw_b64, validate=True)
+        except Exception:
+            return 400, {"ok": False, "error": "Invalid base64 'file_b64'"}
+        if len(raw_bytes) > 5 * 1024 * 1024:
+            return 413, {"ok": False, "error": "Media exceeds 5MB limit"}
+        fname = str(payload.get("filename") or "sample.wav").strip() or "sample.wav"
+        result = _df.analyze_media_bytes(raw_bytes, filename=fname)
+        alert_text = _df.format_deepfake_alert(result)
+        return 200, {
+            "ok": True,
+            "endpoint": endpoint,
+            "result": result,
+            "alert_text": alert_text,
+        }
+
     return 404, {"ok": False, "error": f"Unknown v1 endpoint: {endpoint}"}
 
 
@@ -143,6 +167,16 @@ def _run_self_tests() -> None:
     # 4. B2B auth gate rejects missing key
     st4, r4 = dispatch_v1_post("/v1/b2b/scam-check", {}, {"text": "test"})
     assert st4 == 401 and r4["ok"] is False, r4
+
+    # 4b. Citizen deepfake check
+    import base64 as _tb64, deepfake_shield as _tdf
+    _wav = _tdf._make_test_wav(16000, [1000, -1000] * 400)
+    st4b, r4b = dispatch_v1_post(
+        "/v1/citizen/deepfake-check",
+        {},
+        {"file_b64": _tb64.b64encode(_wav).decode("ascii"), "filename": "test.wav"},
+    )
+    assert st4b == 200 and r4b["ok"] is True and "alert_text" in r4b, r4b
 
     # 5. Unknown endpoint returns 404
     st5, _ = dispatch_v1_post("/v1/citizen/unknown", {}, {})
