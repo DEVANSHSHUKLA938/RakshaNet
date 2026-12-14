@@ -2099,6 +2099,46 @@ if os.environ.get("PORT"):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if self.path.startswith("/v1/check"):
+                import json as _jchk, urllib.parse as _uchk, pathlib as _pchk
+                import scam_shield as _schk
+                qs = _uchk.parse_qs(_uchk.urlparse(self.path).query)
+                raw_url = (qs.get("url", [""])[0] or "").strip()
+                if not raw_url:
+                    body = _jchk.dumps({"ok": False, "status": "ERROR", "risk": 0, "reason": "Missing ?url= parameter"}).encode("utf-8")
+                    self.send_response(400)
+                else:
+                    parsed = _uchk.urlparse(raw_url if "://" in raw_url else "https://" + raw_url)
+                    host = (parsed.hostname or "").lower().strip(".")
+                    bl_hit = False
+                    try:
+                        _blp = _pchk.Path("docs/blocklist.json")
+                        if _blp.exists():
+                            _bl = _jchk.loads(_blp.read_text(encoding="utf-8"))
+                            _doms = set(d.lower() for d in (_bl.get("domains") or _bl if isinstance(_bl, (dict, list)) else []) if isinstance(d, str))
+                            if host and (host in _doms or any(host.endswith("." + d) for d in _doms)):
+                                bl_hit = True
+                    except Exception:
+                        pass
+                    scan = _schk.analyze_scam_message(raw_url, language="en")
+                    risk = int(scan.get("risk_score", 0) or 0)
+                    reasons = list(scan.get("matched_rules") or [])
+                    if bl_hit:
+                        risk = max(risk, 95)
+                        reasons.insert(0, "Matched RakshaNet Threat-Intel Blocklist")
+                    if parsed.scheme == "http":
+                        risk = max(risk, 35)
+                        reasons.append("Unencrypted HTTP link")
+                    status = "BLOCK" if risk >= 60 else ("SUSPICIOUS" if risk >= 30 else "SAFE")
+                    reason_str = "; ".join(str(r) for r in reasons[:4]) if reasons else f"No known phishing indicators found for {host or raw_url}."
+                    body = _jchk.dumps({"ok": True, "url": raw_url, "host": host, "status": status, "risk": risk, "reason": reason_str}).encode("utf-8")
+                    self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path.startswith("/api/hygiene"):
                 import json as _jh, urllib.parse as _uph
                 from citizen_shield import audit_smb_website
