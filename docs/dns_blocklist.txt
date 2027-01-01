@@ -1,6 +1,6 @@
 ! Title: RakshaNet India 3.0 — Pan-India Phishing & Malware DNS Shield
 ! Maintainer: Devansh Shukla (Solo Architect, RakshaNet India)
-! Updated: 01 Jan 2027, 07:45 PM IST
+! Updated: 02 Jan 2027, 04:33 AM IST
 ! Total Domains: 237
 ! Sources: URLHaus (abuse.ch), OpenPhish Community, CERT-In
 !
